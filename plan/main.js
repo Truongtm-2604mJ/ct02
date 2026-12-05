@@ -36,10 +36,17 @@ const app = {
   showTab(t) { if (typeof window.showTab === 'function') window.showTab(t); else show(t); },
   refresh() { if (ready) renderTab(curTab); },
   openSettings() { settingsV.open(app); },
+  /** Đồng bộ hai chiều. Trả về báo cáo; tự vẽ lại màn hình nếu nhận thay đổi từ Sheet. */
   async push(manual) {
     const c = app.conn(); if (!c) throw new Error('Chưa kết nối Google Sheet.');
-    if (pushing) return; pushing = true;
-    try { await sync.push(store, c, today()); if (manual) toast('Đã đồng bộ lên Sheet'); } finally { pushing = false; updatePill(); }
+    if (pushing) return null; pushing = true;
+    try {
+      const r = await sync.syncNow(store, c, today());
+      if (r.changedPhone > 0) app.refresh();
+      if (manual) toast('Đã đồng bộ' + (r.changedPhone ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' : '') + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : ''));
+      else if (r.changedPhone || r.rejected.length) toast('Sheet: nhận ' + r.changedPhone + ' thay đổi' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối (xem Cài đặt)' : ''));
+      return r;
+    } finally { pushing = false; updatePill(); }
   }
 };
 app.sheet = createSheet(() => { if (parse(location.hash).view === 'detail') { if (history.length > 1) history.back(); else history.replaceState(null, '', location.pathname + location.search); } });
@@ -61,6 +68,12 @@ function schedulePush() {
   clearTimeout(pushTimer); pushTimer = setTimeout(() => { app.push(false).catch(() => {}); }, 15000);
 }
 store.on((e) => { updatePill(); if (e.type !== 'sync' && e.type !== 'load') schedulePush(); });
+function pullIfStale() {
+  if (!ready || !app.conn() || !app.autoSync() || navigator.onLine === false) return;
+  const last = store.syncState().lastPushAt; if (last && Date.now() - new Date(last).getTime() < 180000) return;
+  app.push(false).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullIfStale(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && app.conn() && app.autoSync() && store.syncState().dirty && navigator.onLine !== false) app.push(false).catch(() => {}); });
 window.addEventListener('online', schedulePush);
 
@@ -107,4 +120,5 @@ window.Plan = { show, openSettings: () => (ready ? app.openSettings() : null), a
   else if (pendingTab || cur) show(pendingTab || cur);
   if (loadFailed) toast('Không mở được cơ sở dữ liệu trong máy. Dữ liệu chỉ lưu tạm trong phiên này, hãy xuất file sao lưu.', 8000);
   document.documentElement.dataset.plReady = '1';
+  setTimeout(pullIfStale, 1500);
 })();

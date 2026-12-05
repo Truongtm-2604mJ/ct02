@@ -26,11 +26,15 @@ export function createStore(adapter, opts = {}) {
     return clone(rec);
   }
   function del(store, id) { T[store].delete(id); unpersist(store, id); if (store !== 'meta') markDirty(); }
+  let seq = 0;
   function markDirty() {
+    seq++;
     const s = T.meta.get('sync') || { id: 'sync', dirty: false };
     if (!s.dirty) { s.dirty = true; s.dirtyAt = nowIso(); T.meta.set('sync', s); persist('meta', s); }
   }
   const all = (store) => [...T[store].values()];
+  /** Giữ mã do Sheet gửi nếu hợp lệ và chưa dùng; không thì tạo mã mới. */
+  const mk = (prefix, given, store) => (typeof given === 'string' && /^[A-Za-z0-9_-]{3,60}$/.test(given) && !T[store].has(given) ? given : uid(prefix));
   const must = (store, id, msg) => { const r = T[store].get(id); if (!r) fail('not_found', msg); return r; };
 
   async function load() {
@@ -121,7 +125,7 @@ export function createStore(adapter, opts = {}) {
     const prev = sortBy(all('cycles'), 'start').pop();
     if (prev && c.start <= addDays(prev.start, WEEKS * 7 + 6)) fail('overlap', 'Chu kỳ mới phải bắt đầu sau khi chu kỳ trước kết thúc (hết tuần 13).');
     const s = S.settings();
-    return put('cycles', { id: uid('cy'), name: str(c.name, 80) || 'Chu kỳ ' + (all('cycles').length + 1), start: c.start, vision: str(c.vision, 2000), thresholds: Object.assign({}, s.thresholds, c.thresholds || {}), closed: false });
+    return put('cycles', { id: mk('cy', c.id, 'cycles'), name: str(c.name, 80) || 'Chu kỳ ' + (all('cycles').length + 1), start: c.start, vision: str(c.vision, 2000), thresholds: Object.assign({}, s.thresholds, c.thresholds || {}), closed: false });
   };
   S.updateCycle = function (id, patch) {
     const c = must('cycles', id, 'Không tìm thấy chu kỳ.');
@@ -150,7 +154,7 @@ export function createStore(adapter, opts = {}) {
     if (old && old.group !== g.group && all('tasks12').some((t) => t.goalId === old.id)) fail('group_locked', 'Mục tiêu đã có nhiệm vụ nên không đổi nhóm được.');
     const name = str(g.name, 200); if (!name) fail('no_name', 'Nhập tên mục tiêu.');
     const areaId = str(g.areaId, 60); if (areaId && !S.life().areas.some((a) => a.id === areaId)) fail('bad_area', 'Lĩnh vực không tồn tại.');
-    const rec = Object.assign({ id: uid('mt'), order: all('goals').length, done: false }, old || {}, { cycleId, group: g.group, areaId, name, why: str(g.why), metric: str(g.metric, 200), current: num(g.current), target: num(g.target), done: !!g.done });
+    const rec = Object.assign({ id: mk('mt', g.id, 'goals'), order: all('goals').length, done: false }, old || {}, { cycleId, group: g.group, areaId, name, why: str(g.why), metric: str(g.metric, 200), current: num(g.current), target: num(g.target), done: !!g.done });
     return put('goals', rec);
   };
   S.setGoalDone = function (id, done) { const g = must('goals', id, 'Không tìm thấy mục tiêu.'); g.done = !!done; return put('goals', g); };
@@ -177,7 +181,7 @@ export function createStore(adapter, opts = {}) {
     const sessions = t.kind === 'habit' ? days.length : +t.sessions || 1;
     if (!intIn(sessions, 1, 7)) fail('bad_sessions', 'Số buổi mỗi tuần phải từ 1 đến 7.');
     if (t.kind === 'weekly' && sessions > days.length) fail('sessions_days', 'Số buổi mỗi tuần không được lớn hơn số ngày đã chọn.');
-    const rec = Object.assign({ id: uid('n12'), active: true }, old || {}, { goalId: goal.id, cycleId: goal.cycleId, group: goal.group, kind: t.kind, name, desc: str(t.desc, 4000), fromWeek, toWeek, days, sessions, start: t.start, end: t.end, active: t.active !== false });
+    const rec = Object.assign({ id: mk('n12', t.id, 'tasks12'), active: true }, old || {}, { goalId: goal.id, cycleId: goal.cycleId, group: goal.group, kind: t.kind, name, desc: str(t.desc, 4000), fromWeek, toWeek, days, sessions, start: t.start, end: t.end, active: t.active !== false });
     const saved = put('tasks12', rec, true);
     if (old && old.goalId !== goal.id) { // đổi mục tiêu: kéo theo các cấp dưới
       all('tasksWeek').filter((w) => w.task12Id === rec.id).forEach((w) => { w.goalId = goal.id; w.group = goal.group; put('tasksWeek', w, true); });
@@ -201,7 +205,7 @@ export function createStore(adapter, opts = {}) {
     if (!intIn(sessions, 1, 7)) fail('bad_sessions', 'Số buổi mỗi tuần phải từ 1 đến 7.');
     if (sessions > days.length) fail('sessions_days', 'Số buổi mỗi tuần không được lớn hơn số ngày đã chọn.');
     const steps = (w.steps || []).map((s) => ({ id: s.id || uid('st'), text: str(s.text, 300), done: !!s.done })).filter((s) => s.text);
-    const rec = Object.assign({ id: uid('nw'), auto: false }, old || {}, { task12Id: parent.id, goalId: parent.goalId, cycleId: parent.cycleId, group: parent.group, week, name, desc: str(w.desc, 4000), steps, sessions, days, start: w.start, end: w.end });
+    const rec = Object.assign({ id: mk('nw', w.id, 'tasksWeek'), auto: false }, old || {}, { task12Id: parent.id, goalId: parent.goalId, cycleId: parent.cycleId, group: parent.group, week, name, desc: str(w.desc, 4000), steps, sessions, days, start: w.start, end: w.end });
     return put('tasksWeek', rec);
   };
 
@@ -217,7 +221,7 @@ export function createStore(adapter, opts = {}) {
     const slots = slotCount(d.start, d.end, S.settings().slotMinutes);
     let doneSlots = (old ? old.doneSlots : d.doneSlots || []).filter((i) => intIn(i, 0, slots - 1));
     if (d.doneSlots && old) doneSlots = d.doneSlots.filter((i) => intIn(i, 0, slots - 1));
-    const rec = Object.assign({ id: uid('nd'), percent: null, feedback: '', doneSlots: [] }, old || {}, { taskWeekId: tw.id, task12Id: tw.task12Id, goalId: tw.goalId, cycleId: tw.cycleId, group: tw.group, week: tw.week, date, start: d.start, end: d.end, slots, doneSlots: [...new Set(doneSlots)].sort((a, b) => a - b) });
+    const rec = Object.assign({ id: mk('nd', d.id, 'tasksDay'), percent: null, feedback: '', doneSlots: [] }, old || {}, { taskWeekId: tw.id, task12Id: tw.task12Id, goalId: tw.goalId, cycleId: tw.cycleId, group: tw.group, week: tw.week, date, start: d.start, end: d.end, slots, doneSlots: [...new Set(doneSlots)].sort((a, b) => a - b) });
     return put('tasksDay', rec);
   };
   S.setSlot = function (id, idx, on) {
@@ -262,6 +266,8 @@ export function createStore(adapter, opts = {}) {
     else if (kind === 'task12') { const t = must('tasks12', id, 'Không tìm thấy nhiệm vụ.'); openCycle(t.cycleId); delWeeks((w) => w.task12Id === id); del('tasks12', id); }
     else if (kind === 'taskWeek') { const w = must('tasksWeek', id, 'Không tìm thấy nhiệm vụ tuần.'); openCycle(w.cycleId); delDays((d) => d.taskWeekId === id); del('tasksWeek', id); }
     else if (kind === 'taskDay') { const d = must('tasksDay', id, 'Không tìm thấy việc ngày.'); openCycle(d.cycleId); del('tasksDay', id); }
+    else if (kind === 'note') { must('notes', id, 'Không tìm thấy ghi chú.'); del('notes', id); }
+    else if (kind === 'review') { const r = must('reviews', id, 'Không tìm thấy review.'); openCycle(r.cycleId); del('reviews', id); }
     else fail('bad_kind', 'Loại dữ liệu không đúng.');
     emit('remove');
   };
@@ -275,16 +281,25 @@ export function createStore(adapter, opts = {}) {
   S.importAll = async function (obj) {
     if (!obj || obj.format !== FORMAT || !obj.tables) fail('bad_backup', 'File không phải bản sao lưu của app Quản lý.');
     for (const s of STORES) if (obj.tables[s] != null && !Array.isArray(obj.tables[s])) fail('bad_backup', 'File sao lưu bị hỏng ở bảng ' + s + '.');
-    await pending; await adapter.clear();
+    await pending;
+    const keep = ['base', 'safety'].map((k) => T.meta.get(k)).filter(Boolean);   // mốc đồng bộ và bản an toàn không mất khi nhập/hoàn tác
+    await adapter.clear();
     STORES.forEach((s) => T[s].clear());
+    for (const r of keep) { T.meta.set(r.id, r); await adapter.put('meta', r); }
     for (const s of STORES) for (const r of obj.tables[s] || []) { if (!r || !r.id) continue; T[s].set(r.id, clone(r)); await adapter.put(s, r); }
     if (!T.meta.has('settings')) T.meta.set('settings', clone(DEFAULT_SETTINGS));
     if (!T.meta.has('life')) T.meta.set('life', clone(DEFAULT_LIFE));
     const sy = { id: 'sync', dirty: true, dirtyAt: nowIso() }; T.meta.set('sync', sy); await adapter.put('meta', sy);
     emit('import'); return S.counts();
   };
-  S.markSynced = function (at) { const s = Object.assign(T.meta.get('sync') || { id: 'sync' }, { dirty: false, lastPushAt: at || nowIso(), lastError: '' }); T.meta.set('sync', s); persist('meta', s); emit('sync'); };
+  S.seq = () => seq;
+  S.markSynced = function (at, seqAt) { const s = Object.assign(T.meta.get('sync') || { id: 'sync' }, { dirty: seqAt !== undefined && seqAt !== seq, lastPushAt: at || nowIso(), lastError: '' }); T.meta.set('sync', s); persist('meta', s); emit('sync'); };
   S.markSyncError = function (msg) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: true }, { lastError: String(msg || '') }); T.meta.set('sync', s); persist('meta', s); emit('sync'); };
+  /** Mốc đồng bộ hai chiều (các dòng đã gửi lần gần nhất) và bản sao an toàn trước lần gộp gần nhất. Không đánh dấu thay đổi. */
+  S.getBase = function () { const b = T.meta.get('base'); return b ? clone(b) : null; };
+  S.setBase = function (obj) { const rec = Object.assign({}, obj, { id: 'base' }); T.meta.set('base', rec); persist('meta', rec); };
+  S.getSafety = function () { const b = T.meta.get('safety'); return b ? clone(b) : null; };
+  S.setSafety = function (data) { const rec = { id: 'safety', at: nowIso(), data }; T.meta.set('safety', rec); persist('meta', rec); };
   S.setSyncField = function (patch) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: false }, patch || {}); T.meta.set('sync', s); persist('meta', s); emit('sync'); return clone(s); };
   S.clamp = clamp; S.weekStartOf = (cycle, w) => weekStart(cycle.start, w);
   return S;

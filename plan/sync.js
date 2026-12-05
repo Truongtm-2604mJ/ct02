@@ -3,6 +3,7 @@
 import { GROUPS } from './schema.js';
 import { WD_SHORT, weekday, fmtDMY } from './util.js';
 import { weekScore, cycleScore, goalProgress, isDone } from './score.js';
+import { merge, EDIT_SHEETS } from './mirror.js';
 
 export function parseConnection(code) {
   const m = /^(https:\/\/script\.google\.com\/[^\s#]+\/exec)#([A-Za-z0-9_-]{16,})$/.exec(String(code || '').trim());
@@ -56,13 +57,50 @@ async function call(conn, body, fetchFn) {
   let res; try { res = await f(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: conn.key }, body)) }); }
   catch (e) { throw new Error('Không kết nối được. Kiểm tra mạng rồi thử lại.'); }
   let j; try { j = await res.json(); } catch (e) { throw new Error('Google trả về nội dung không đọc được. Kiểm tra lại mã kết nối và phiên bản triển khai.'); }
-  if (!j.ok) throw new Error(j.error || 'Google từ chối yêu cầu.');
+  if (!j.ok) { const e = new Error(j.error || 'Google từ chối yêu cầu.'); e.code = j.code || ''; throw e; }
   return j;
 }
 export const ping = (conn, fetchFn) => call(conn, { action: 'ping' }, fetchFn);
-export async function push(store, conn, todayYmd, fetchFn) {
-  try { const j = await call(conn, buildPayload(store, todayYmd), fetchFn); store.markSynced(); return j; }
-  catch (e) { store.markSyncError(e.message); throw e; }
+export function buildDerived(store, todayYmd) { const all = buildSnapshot(store, todayYmd); return { 'Tổng quan': all['Tổng quan'], 'Tuần': all['Tuần'] }; }
+export const guideRows = () => [
+  ['Cách dùng các sheet kế hoạch'], [''],
+  ['Bạn sửa được ở cả điện thoại và Sheet. Bấm "Đồng bộ ngay" trong app (hoặc đợi app tự đồng bộ) để hai bên khớp nhau.'],
+  ['Cột "Mã": do app tạo. Dòng mới tự thêm trong Sheet thì để trống cột Mã, app sẽ điền.'],
+  ['Cột "Xóa": điền x (hoặc Có) để xóa dòng đó ở lần đồng bộ sau. Xóa luôn cả các mục cấp dưới. Đừng xóa hẳn dòng bằng tay: dòng sẽ được khôi phục.'],
+  ['Cột mục cha (Chu kỳ, Mục tiêu, Nhiệm vụ 12 tuần, Nhiệm vụ tuần): ghi đúng tên như app đang hiển thị, ví dụ "Chu kỳ 1 / Dự án A". Nếu có nhiều mục trùng tên thì điền thêm cột mã.'],
+  ['Giờ ghi HH:MM (08:30). Ngày ghi YYYY-MM-DD (2026-12-09). Ngày trong tuần ghi T2 T3 T4 T5 T6 T7 CN. Nhóm ghi Công ty hoặc Cá nhân. Đánh giá % chỉ nhận 0, 25, 50, 75, 100.'],
+  ['Vòng đã tô: số thứ tự các vòng đã tô, ví dụ "1 2 4".'],
+  ['Cột "Sửa lúc" do Sheet tự điền khi bạn sửa tay, dùng để biết bản nào sửa sau cùng. Cột "Ghi chú đồng bộ" cho biết dòng nào app chưa nhận và vì sao; sửa dòng đó rồi đồng bộ lại.'],
+  ['Hai sheet "Tổng quan" và "Tuần" chỉ để xem, sẽ bị ghi đè mỗi lần đồng bộ.']
+];
+
+/** Đồng bộ hai chiều: lấy Sheet, gộp vào máy, gửi lại kết quả. Dữ liệu trong máy luôn là bản đối chiếu cuối cùng. */
+export async function syncNow(store, conn, todayYmd, fetchFn) {
+  try {
+    const safety = JSON.stringify(store.exportAll());
+    let changed = 0, report = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const pulled = await call(conn, { action: 'pull', names: EDIT_SHEETS }, fetchFn);
+      if (!pulled.tables) throw new Error('Script Google chưa phải bản mới. Hãy dán lại script mới và triển khai phiên bản mới.');
+      const now = new Date().toISOString();
+      const res = merge(store, pulled, store.getBase(), now);
+      changed += res.report.changedPhone; report = res.report;
+      const seqAt = store.seq();
+      const payload = { action: 'snapshot', digest: pulled.digest, names: EDIT_SHEETS, tables: res.tables, sheets: buildDerived(store, todayYmd), guide: guideRows(), backup: JSON.stringify(store.exportAll()), at: now };
+      try { await call(conn, payload, fetchFn); }
+      catch (e) { if (e.code === 'conflict' && attempt === 0) continue; throw e; }
+      if (changed > 0) store.setSafety(safety);
+      store.setBase(res.base);
+      store.markSynced(now, seqAt);
+      store.setSyncField({ lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length } });
+      report.changedPhone = changed; return report;
+    }
+  } catch (e) { store.markSyncError(e.message); throw e; }
+}
+/** Hoàn tác thay đổi mà lần đồng bộ gần nhất đã nhận về máy. */
+export async function undoLastSync(store) {
+  const sf = store.getSafety(); if (!sf) throw new Error('Chưa có gì để hoàn tác.');
+  await store.importAll(JSON.parse(sf.data)); return sf.at;
 }
 export async function fetchBackup(conn, fetchFn) { const j = await call(conn, { action: 'restore' }, fetchFn); if (!j.backup) throw new Error('Sheet chưa có bản sao lưu.'); return j; }
 export async function restore(store, conn, fetchFn) { const j = await fetchBackup(conn, fetchFn); return store.importAll(JSON.parse(j.backup)); }
