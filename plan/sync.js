@@ -1,5 +1,4 @@
-// Đồng bộ MỘT CHIỀU: điện thoại -> Google Sheet (gương để xem trên máy tính). Điện thoại luôn là bản chính.
-// Khôi phục từ Sheet là thao tác riêng, do người dùng chủ động.
+// Đồng bộ hai chiều giữa điện thoại và Google Sheet (xem mirror.js cho phần gộp). Khôi phục từ Sheet là thao tác riêng, do người dùng chủ động.
 import { GROUPS } from './schema.js';
 import { WD_SHORT, weekday, fmtDMY } from './util.js';
 import { weekScore, cycleScore, goalProgress, isDone } from './score.js';
@@ -61,7 +60,36 @@ async function call(conn, body, fetchFn) {
   return j;
 }
 export const ping = (conn, fetchFn) => call(conn, { action: 'ping' }, fetchFn);
-export function buildDerived(store, todayYmd) { const all = buildSnapshot(store, todayYmd); return { 'Tổng quan': all['Tổng quan'], 'Tuần': all['Tuần'] }; }
+const bar = (r) => { if (r == null || r === '') return ''; const n = Math.round(Math.max(0, Math.min(1, r)) * 10); return '█'.repeat(n) + '░'.repeat(10 - n) + '  ' + Math.round(r * 100) + '%'; };
+const NO_WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
+/** Ba trang chỉ để xem: Tổng quan (bảng chu kỳ + điểm theo tuần cho biểu đồ), Tiến độ mục tiêu (thanh tiến độ), Tuần (chi tiết). Chỉ giá trị, không công thức. */
+export function buildDerived(store, todayYmd) {
+  const all = buildSnapshot(store, todayYmd), cycles = store.cycles();
+  const life = store.life(), areas = new Map(life.areas.map((a) => [a.id, a.name]));
+  const shown = cycles.filter((c) => !c.closed).slice(-1)[0] || cycles[cycles.length - 1] || null;
+  const over = [['Tổng quan kế hoạch 12 tuần'], ['Tính đến ngày ' + fmtDMY(todayYmd) + '. Trang này chỉ để xem, sẽ được ghi đè mỗi lần đồng bộ.'], []];
+  const head = all['Tổng quan'][0], rows = all['Tổng quan'].slice(1);
+  over.push(head, ...rows);
+  if (!rows.length) over.push(['Chưa có chu kỳ nào. Tạo chu kỳ trong app, rồi bấm Đồng bộ ngay.']);
+  over.push([]);
+  over.push(['Điểm theo tuần' + (shown ? ': ' + shown.name : '')]);
+  over.push(['Tuần', 'Công ty', 'Cá nhân', 'Ngưỡng công ty', 'Ngưỡng cá nhân']);
+  const cs = shown ? cycleScore(shown, store, todayYmd) : null;
+  for (const w of NO_WEEKS) {
+    const ws = cs && cs.weeks[w - 1];
+    const has = (g) => ws && ws.score[g].total > 0 && w <= cs.current;
+    over.push(['T' + w, has('company') ? pc(ws.score.company.rate) : '', has('personal') ? pc(ws.score.personal.rate) : '', shown ? shown.thresholds.company : '', shown ? shown.thresholds.personal : '']);
+  }
+  const goals = [['Chu kỳ', 'Nhóm', 'Lĩnh vực', 'Mục tiêu', 'Việc ngày xong', 'Việc ngày tổng', 'Tiến độ việc', 'Thanh tiến độ việc', 'Chỉ số', 'Hiện tại', 'Đích', 'Thanh tiến độ chỉ số', 'Trạng thái']];
+  for (const cy of cycles) for (const g of store.goals(cy.id)) {
+    const p = goalProgress(g, store), r = p.tasks.total ? p.tasks.done / p.tasks.total : null;
+    goals.push([cy.name, GROUPS[g.group], areas.get(g.areaId) || '', g.name, p.tasks.done, p.tasks.total, r == null ? '' : pc(r), bar(r), g.metric || '', g.current == null ? '' : g.current, g.target == null ? '' : g.target, bar(p.metric), g.done ? 'Đã hoàn thành' : p.tasks.total ? 'Đang làm' : 'Chưa có việc']);
+  }
+  const tuan = all['Tuần'].map((r, i) => (i === 0 ? r.concat(['Ngưỡng công ty', 'Ngưỡng cá nhân']) : r));
+  const th = new Map(cycles.map((c) => [c.name, c.thresholds]));
+  for (let i = 1; i < tuan.length; i++) { const t = th.get(tuan[i][0]); tuan[i].push(t ? t.company : '', t ? t.personal : ''); }
+  return { 'Tổng quan': over, 'Tiến độ mục tiêu': goals, 'Tuần': tuan };
+}
 export const guideRows = () => [
   ['Cách dùng các sheet kế hoạch'], [''],
   ['Bạn sửa được ở cả điện thoại và Sheet. Bấm "Đồng bộ ngay" trong app (hoặc đợi app tự đồng bộ) để hai bên khớp nhau.'],
@@ -71,7 +99,11 @@ export const guideRows = () => [
   ['Giờ ghi HH:MM (08:30). Ngày ghi YYYY-MM-DD (2026-12-09). Ngày trong tuần ghi T2 T3 T4 T5 T6 T7 CN. Nhóm ghi Công ty hoặc Cá nhân. Đánh giá % chỉ nhận 0, 25, 50, 75, 100.'],
   ['Vòng đã tô: số thứ tự các vòng đã tô, ví dụ "1 2 4".'],
   ['Cột "Sửa lúc" do Sheet tự điền khi bạn sửa tay, dùng để biết bản nào sửa sau cùng. Cột "Ghi chú đồng bộ" cho biết dòng nào app chưa nhận và vì sao; sửa dòng đó rồi đồng bộ lại.'],
-  ['Hai sheet "Tổng quan" và "Tuần" chỉ để xem, sẽ bị ghi đè mỗi lần đồng bộ.']
+  ['Ba trang "Tổng quan", "Tiến độ mục tiêu" và "Tuần" chỉ để xem (tab màu xanh lá), sẽ bị ghi đè mỗi lần đồng bộ. Các trang còn lại (tab màu cam) là nơi bạn sửa.'],
+  [''],
+  ['Màu sắc'],
+  ['Xanh lá đậm = Đạt. Xanh lá nhạt = Đang đạt (tuần chưa qua mà đang trên ngưỡng). Vàng = Đang tụt. Đỏ = Không đạt. Xám = Đã kết thúc hoặc chưa có việc.'],
+  ['Cột xám nhỏ (Mã, Sửa lúc) là cột kỹ thuật, đừng sửa. Dòng gạch xám = đã đánh dấu Xóa. Ô nền đỏ ở "Ghi chú đồng bộ" = dòng app chưa nhận, đọc lý do rồi sửa.']
 ];
 
 /** Đồng bộ hai chiều: lấy Sheet, gộp vào máy, gửi lại kết quả. Dữ liệu trong máy luôn là bản đối chiếu cuối cùng. */
