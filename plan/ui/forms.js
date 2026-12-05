@@ -1,0 +1,82 @@
+// Biểu mẫu cho từng cấp. Mỗi biểu mẫu chỉ tạo/sửa đúng cấp của nó; kiểm tra hợp lệ nằm ở store.
+import { esc, slotCount, isTime, toMin, addDays, mondayOf, today, weekday, WD_LONG } from '../util.js';
+import { GROUPS, KINDS, MAX_SLOTS } from '../schema.js';
+import { formData } from './dom.js';
+import { dayChips, opts, weekOpts, segGroup } from './components.js';
+
+const F = (label, html, hint) => '<div class="fld2"><label>' + label + '</label>' + html + (hint ? '<div class="muted">' + hint + '</div>' : '') + '</div>';
+const inp = (name, v, ph, attrs = '') => '<input type="text" name="' + name + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '" autocomplete="off" ' + attrs + '>';
+const area = (name, v, rows = 3, ph = '') => '<textarea name="' + name + '" rows="' + rows + '" placeholder="' + esc(ph) + '" style="font-family:inherit;font-size:15px">' + esc(v || '') + '</textarea>';
+const timeIn = (name, v) => '<input type="time" name="' + name + '" value="' + esc(v || '') + '" step="300">';
+
+/** Gắn xử lý chung của biểu mẫu: chọn nhóm, chọn ngày, thông tin số vòng tròn, gửi. */
+export function mount(body, { onSubmit, settings, onChange }) {
+  const form = body.querySelector('form'), msg = body.querySelector('.err');
+  const info = body.querySelector('[data-info]');
+  const upd = () => {
+    if (info) { const v = formData(form), n = slotCount(v.start, v.end, settings.slotMinutes); info.textContent = isTime(v.start) && isTime(v.end) && toMin(v.end) > toMin(v.start) ? n + ' khối ' + settings.slotMinutes + ' phút' + (n > MAX_SLOTS ? ' (tối đa ' + MAX_SLOTS + ')' : '') : 'Giờ kết thúc phải sau giờ bắt đầu'; }
+    if (onChange) onChange(form, formData(form));
+  };
+  form.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'chip') { const cb = b.parentNode.querySelector('input'); cb.checked = !cb.checked; b.classList.toggle('on', cb.checked); upd(); }
+    if (b.dataset.act === 'segpick') { b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); form.elements[b.parentNode.dataset.seg].value = b.dataset.v; upd(); }
+    if (b.dataset.act === 'kindpick') { b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); form.elements.kind.value = b.dataset.v; form.classList.toggle('is-habit', b.dataset.v === 'habit'); upd(); }
+  });
+  form.addEventListener('input', upd); form.addEventListener('change', upd);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); msg.textContent = '';
+    try { await onSubmit(formData(form)); } catch (err) { msg.textContent = err && err.message ? err.message : 'Không lưu được.'; }
+  });
+  upd(); return form;
+}
+const submitRow = (label = 'Lưu') => '<div class="err" role="alert"></div><div class="btnrow"><button type="submit" class="act">' + label + '</button></div>';
+
+export function cycleForm(prev, suggestions, areas) {
+  const nextMon = (() => { const t = today(); const m = mondayOf(t); return m < t ? addDays(m, 7) : m; })();
+  const sugg = suggestions.length ? F('Mục tiêu chưa hoàn thành của chu kỳ trước (chọn để đưa sang)', suggestions.map((g) => '<label style="display:flex;gap:8px;margin:6px 0;color:var(--ink)"><input type="checkbox" name="carry" value="' + esc(g.id) + '" style="width:20px;height:20px"> <span><b>' + esc(g.name) + '</b> <span class="muted">' + GROUPS[g.group] + '</span></span></label>').join('')) : '';
+  return '<form>' + F('Tên chu kỳ', inp('name', '', 'vd Chu kỳ 2 (Q1 2027)')) + F('Bắt đầu (phải là Thứ Hai)', '<input type="date" name="start" value="' + nextMon + '">', 'Gồm 12 tuần thực hiện và tuần 13 để tổng kết.') + F('Tầm nhìn của chu kỳ', area('vision', '', 3, 'Vì sao bạn làm chu kỳ này?')) + sugg + submitRow('Tạo chu kỳ') + '</form>';
+}
+
+export function goalForm(g, areas, locked) {
+  g = g || { group: 'company' };
+  return '<form>' + F('Nhóm', segGroup(g.group, locked), locked ? 'Mục tiêu đã có nhiệm vụ nên không đổi nhóm được.' : '') +
+    F('Mục tiêu 12 tuần', inp('name', g.name, 'vd Hoàn thành dự án A')) + F('Thuộc lĩnh vực cuộc sống', '<select name="areaId">' + opts([['', '(không chọn)']].concat(areas.map((a) => [a.id, a.name])), g.areaId || '') + '</select>') +
+    F('Vì sao quan trọng', area('why', g.why, 2)) + F('Chỉ số đo (nếu có)', inp('metric', g.metric, 'vd kg, trang sách, % hoàn thành')) +
+    '<div class="two">' + F('Hiện tại', '<input type="number" inputmode="decimal" step="any" name="current" value="' + (g.current == null ? '' : g.current) + '">') + F('Đích', '<input type="number" inputmode="decimal" step="any" name="target" value="' + (g.target == null ? '' : g.target) + '">') + '</div>' + submitRow() + '</form>';
+}
+
+export function task12Form(t, goals, goalId, settings) {
+  const goal = goals.find((x) => x.id === (t ? t.goalId : goalId)) || goals[0];
+  t = t || { kind: 'weekly', fromWeek: 1, toWeek: 12, days: goal.group === 'company' ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 7], sessions: 3, start: goal.group === 'company' ? '08:30' : '21:00', end: goal.group === 'company' ? '10:30' : '21:30' };
+  return '<form class="' + (t.kind === 'habit' ? 'is-habit' : '') + '"><style>.is-habit .only-weekly{display:none}</style>' +
+    F('Mục tiêu', '<select name="goalId">' + opts(goals.map((g) => [g.id, GROUPS[g.group] + ': ' + g.name]), goal.id) + '</select>') +
+    F('Loại nhiệm vụ', '<div class="seg2" data-seg="kind">' + Object.entries(KINDS).map(([k, v]) => '<button type="button" data-act="kindpick" data-v="' + k + '" class="' + (t.kind === k ? 'on' : '') + '">' + v + '</button>').join('') + '</div><input type="hidden" name="kind" value="' + t.kind + '">', 'Thói quen: làm vào mọi ngày đã chọn. Theo tuần: làm một số buổi mỗi tuần.') +
+    F('Tên nhiệm vụ', inp('name', t.name, 'vd Viết đặc tả / Ngồi thiền')) + F('Mô tả', area('desc', t.desc, 2)) +
+    '<div class="two">' + F('Từ tuần', '<select name="fromWeek">' + weekOpts(t.fromWeek) + '</select>') + F('Đến tuần', '<select name="toWeek">' + weekOpts(t.toWeek) + '</select>') + '</div>' +
+    F('Các ngày trong tuần', dayChips('days', t.days, goal.group, settings.companyDays), goal.group === 'company' ? 'Việc công ty chỉ xếp Thứ 2 đến Thứ 6.' : '') +
+    '<div class="fld2 only-weekly"><label>Số buổi mỗi tuần</label><input type="number" name="sessions" min="1" max="7" value="' + (t.sessions || 1) + '"></div>' +
+    '<div class="two">' + F('Bắt đầu', timeIn('start', t.start)) + F('Kết thúc', timeIn('end', t.end)) + '</div><div class="muted" data-info></div>' + submitRow() + '</form>';
+}
+
+export function taskWeekForm(w, candidates, week, settings) {
+  const base = w || (candidates[0] ? { task12Id: candidates[0].id, name: candidates[0].name, desc: candidates[0].desc, sessions: candidates[0].sessions, days: candidates[0].days, start: candidates[0].start, end: candidates[0].end, steps: [] } : { days: [], steps: [] });
+  const sel = w ? '<div class="muted" style="margin-bottom:8px">Thuộc nhiệm vụ 12 tuần: <b>' + esc((candidates.find((c) => c.id === w.task12Id) || {}).name || '') + '</b></div><input type="hidden" name="task12Id" value="' + esc(w.task12Id) + '">' : F('Nhiệm vụ 12 tuần', '<select name="task12Id" data-fill>' + opts(candidates.map((c) => [c.id, GROUPS[c.group] + ': ' + c.name]), base.task12Id) + '</select>', 'Chỉ hiện các nhiệm vụ 12 tuần còn hiệu lực ở tuần ' + week + ' và chưa có nhiệm vụ tuần.');
+  const group = (candidates.find((c) => c.id === base.task12Id) || {}).group || 'company';
+  return '<form>' + sel + F('Tên nhiệm vụ tuần', inp('name', base.name, '')) + F('Mô tả chi tiết', area('desc', base.desc, 3, 'Cần làm gì, làm đến mức nào')) +
+    F('Các bước nhỏ (mỗi dòng một bước)', area('steps', (base.steps || []).map((s) => s.text).join('\n'), 4, 'vd\nThu thập yêu cầu\nVẽ luồng xử lý')) +
+    F('Các ngày có thể làm', dayChips('days', base.days, group, settings.companyDays)) + '<div class="fld2"><label>Số buổi trong tuần</label><input type="number" name="sessions" min="1" max="7" value="' + (base.sessions || 1) + '"></div>' +
+    '<div class="two">' + F('Bắt đầu', timeIn('start', base.start)) + F('Kết thúc', timeIn('end', base.end)) + '</div><div class="muted" data-info></div>' + submitRow() + '</form>';
+}
+
+export function taskDayForm(d, weekTasks, date, settings) {
+  const base = d || (weekTasks[0] ? { taskWeekId: weekTasks[0].id, start: weekTasks[0].start, end: weekTasks[0].end } : {});
+  const pick = d ? '<input type="hidden" name="taskWeekId" value="' + esc(d.taskWeekId) + '">' : F('Nhiệm vụ tuần', '<select name="taskWeekId" data-fill>' + opts(weekTasks.map((w) => [w.id, GROUPS[w.group] + ': ' + w.name]), base.taskWeekId) + '</select>');
+  return '<form>' + pick + F('Ngày', '<input type="date" name="date" value="' + esc((d && d.date) || date) + '">') + '<div class="two">' + F('Bắt đầu', timeIn('start', base.start)) + F('Kết thúc', timeIn('end', base.end)) + '</div><div class="muted" data-info></div>' + submitRow() + '</form>';
+}
+
+export function areaForm(a) {
+  a = a || {};
+  return '<form>' + F('Lĩnh vực cuộc sống', inp('name', a.name, 'vd Sức khỏe, Gia đình, Nghề nghiệp, Tài chính')) + F('Mục tiêu dài hạn của lĩnh vực này', area('longGoal', a.longGoal, 3, 'Bạn muốn ra sao sau 3 đến 5 năm?')) + submitRow() + '</form>';
+}
+export { WD_LONG, weekday };

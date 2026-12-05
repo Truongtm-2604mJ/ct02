@@ -2,16 +2,17 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Chi tiêu</title>
+<title>Quản lý</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f6f5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Chi tiêu">
+<meta name="apple-mobile-web-app-title" content="Quản lý">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="plan/plan.css">
 <style>
   :root { --bg:#f6f7f5; --card:#fff; --ink:#1d2421; --mut:#6b7571; --line:#dfe3e0; --acc:#1f6f5c; --acc2:#e6f2ee; --bad:#b3261e; --warn:#8a5a00; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -96,7 +97,7 @@
 <body>
 <main>
   <div class="top">
-    <div><h1 style="display:inline" id="ttl">Chi tiêu</h1><span id="net" class="pill">...</span><span id="pnet" class="pill hide">...</span></div>
+    <div><h1 style="display:inline" id="ttl">Quản lý</h1><span id="net" class="pill">...</span><span id="pnet" class="pill hide">...</span></div>
     <button class="icon" id="gear" type="button" aria-label="Cài đặt">⚙</button>
   </div>
 
@@ -106,15 +107,6 @@
     <button class="big dark" id="connect" type="button">Kết nối</button>
     <div id="cMsg" role="status"></div>
     <div class="hint">Chưa kết nối vẫn nhập được; các khoản sẽ được lưu trong máy và gửi sau khi bạn kết nối.</div>
-  </div>
-
-  <div id="plConnCard" class="card hide">
-    <label for="plCode" id="plConnLabel">Mã kết nối kế hoạch</label>
-    <textarea id="plCode" rows="4" placeholder="Dán mã từ menu Kế hoạch → Mã kết nối cho điện thoại" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
-    <button class="big dark" id="plConnect" type="button">Kết nối kế hoạch</button>
-    <div id="plcMsg" role="status" style="min-height:22px;margin:10px 2px 0;font-size:14px"></div>
-    <div class="fld" style="margin-top:12px"><label for="home">Mở app vào</label><select id="home"><option value="plan">Kế hoạch (việc cần làm hôm nay)</option><option value="spend">Chi tiêu</option></select></div>
-    <div class="hint">Kế hoạch dùng Google Sheet và khóa riêng, tách biệt với chi tiêu.</div>
   </div>
 
   <div id="subbar"></div>
@@ -322,15 +314,10 @@
   </div>
   </section>
 
-  <section id="tab-hom" class="tab hide">
-    <div id="plHead"></div><div id="plNext"></div>
-    <div class="card"><div id="plList"></div></div>
-    <div class="row" style="align-items:center"><div class="hint" id="plAt" style="flex:3"></div><button class="small" id="plRefresh" type="button" style="flex:none">Tải lại</button></div>
-  </section>
-  <section id="tab-tuan" class="tab hide"><div class="card" id="plWeek"></div></section>
-  <section id="tab-w12" class="tab hide"><div class="card"><div id="plChart" class="chart"></div></div><div class="card"><div id="plWeeks"></div></div></section>
-  <section id="tab-goal" class="tab hide"><div class="card" id="plCycle"></div><div id="plGoals"></div><div id="plForm"></div></section>
-  <section id="tab-rev" class="tab hide"><div class="card" id="plRev"></div></section>
+  <section id="tab-hom" class="tab hide"><div id="pl-hom"></div></section>
+  <section id="tab-tuan" class="tab hide"><div id="pl-tuan"></div></section>
+  <section id="tab-w12" class="tab hide"><div id="pl-w12"></div></section>
+  <section id="tab-life" class="tab hide"><div id="pl-life"></div></section>
 </main>
 
 <nav id="nav">
@@ -633,8 +620,9 @@ $('sendNow').onclick = function () { flush(); };
 
 // ---- Kết nối ----
 $('gear').onclick = function () {
+  if (curGroup === 'plan') { if (window.Plan) Plan.openSettings(); return; }
   var open = $('connCard').className.indexOf('hide') >= 0;
-  show($('connCard'), open && curGroup === 'spend'); show($('plConnCard'), open && curGroup === 'plan');
+  show($('connCard'), open);
   $('connLabel').textContent = core.getConn() ? 'Mã kết nối chi tiêu (đang dùng một mã, dán mã mới để thay)' : 'Mã kết nối chi tiêu';
 };
 $('connect').onclick = async function () {
@@ -1063,9 +1051,9 @@ $('fSave').onclick = async function () {
 // ---- Khởi động ----
 var GROUPS = {
   spend: { title: 'Chi tiêu', color: '#1f6f5c', soft: '#e6f2ee', tabs: [['nhap', 'Nhập'], ['so', 'Số dư'], ['tk', 'Thống kê'], ['thang', 'Đầu tháng'], ['quy', 'Quỹ']] },
-  plan: { title: 'Kế hoạch', color: '#534AB7', soft: '#eeedfe', tabs: [['hom', 'Hôm nay'], ['tuan', 'Tuần'], ['w12', '12 tuần'], ['goal', 'Mục tiêu'], ['rev', 'Review']] }
+  plan: { title: 'Kế hoạch', color: '#534AB7', soft: '#eeedfe', tabs: [['hom', 'Hôm nay'], ['tuan', 'Tuần'], ['w12', '12 tuần'], ['life', 'Cuộc sống']] }
 };
-var TABS = ['nhap', 'so', 'tk', 'thang', 'quy', 'hom', 'tuan', 'w12', 'goal', 'rev'], curTab = 'nhap', curGroup = 'spend', lastAll = 0;
+var TABS = ['nhap', 'so', 'tk', 'thang', 'quy', 'hom', 'tuan', 'w12', 'life'], curTab = 'nhap', curGroup = 'spend', lastAll = 0;
 var lastTab = { spend: 'nhap', plan: 'hom' };
 function groupOf(t) { return GROUPS.plan.tabs.some(function (x) { return x[0] === t; }) ? 'plan' : 'spend'; }
 function showTab(t) {
@@ -1076,13 +1064,12 @@ function showTab(t) {
   $('nav-spend').className = g === 'spend' ? 'on' : ''; $('nav-plan').className = g === 'plan' ? 'on' : '';
   document.documentElement.style.setProperty('--acc', G.color); document.documentElement.style.setProperty('--acc2', G.soft);
   document.querySelector('meta[name=theme-color]').setAttribute('content', G.color);
-  $('ttl').textContent = G.title; show($('net'), g === 'spend'); show($('pnet'), g === 'plan');
+  $('ttl').innerHTML = '<small>Quản lý ·</small>' + G.title; show($('net'), g === 'spend'); show($('pnet'), g === 'plan');
   var sb = $('subbar'); sb.innerHTML = '';
   G.tabs.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.textContent = x[1]; b.className = x[0] === t ? 'on' : ''; b.onclick = function () { showTab(x[0]); }; sb.appendChild(b); });
   window.scrollTo(0, 0);
-  if (g === 'plan') { if (!(window.Plan && Plan.conn())) show($('plConnCard'), true); show($('connCard'), false); if (window.Plan) Plan.show(t); return; }
+  if (g === 'plan') { show($('connCard'), false); if (window.Plan) Plan.show(t); return; }
   if (!core.getConn()) show($('connCard'), true);
-  show($('plConnCard'), false);
   if (t === 'so') { renderAcc(); renderBal(); renderSrv(); renderOv(); refreshAll(); if (!loadOv()) refreshOv(); }
   else if (t === 'tk') { renderTk(); if (!loadTk() || Date.now() - loadTk().at > 120000) refreshTk(); }
   else if (t === 'thang') loadSuggest();
@@ -1124,6 +1111,6 @@ var HOME = localStorage.getItem('ct.home') || 'plan';
 document.addEventListener('DOMContentLoaded', function () { showTab(HOME === 'plan' ? 'hom' : 'nhap'); });
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 </script>
-<script src="plan.js"></script>
+<script type="module" src="plan/main.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
-  "name": "Chi tiêu",
-  "short_name": "Chi tiêu",
+  "name": "Quản lý",
+  "short_name": "Quản lý",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
