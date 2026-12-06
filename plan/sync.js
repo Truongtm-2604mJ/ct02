@@ -121,7 +121,7 @@ export const guideRows = () => [
   ['Cột mục cha (Chu kỳ, Mục tiêu, Nhiệm vụ 12 tuần, Nhiệm vụ tuần): ghi đúng tên như app đang hiển thị, ví dụ "Chu kỳ 1 / Dự án A". Nếu có nhiều mục trùng tên thì điền thêm cột mã.'],
   ['Giờ ghi HH:MM (08:30). Ngày ghi YYYY-MM-DD (2026-12-09). Ngày trong tuần ghi T2 T3 T4 T5 T6 T7 CN. Nhóm ghi Công ty hoặc Cá nhân. Đánh giá % chỉ nhận 0, 25, 50, 75, 100.'],
   ['Vòng đã tô: số thứ tự các vòng đã tô, ví dụ "1 2 4".'],
-  ['Trang "Nhật ký": mỗi ngày một bài. Cột Mã (hoặc Ngày viết) là ngày YYYY-MM-DD; Tiêu đề không bắt buộc; Nội dung tối đa 10.000 ký tự. Muốn thêm bài ở Sheet: thêm dòng mới, điền ngày vào cột Ngày viết, rồi viết Nội dung.'],
+  ['Trang "Nhật ký": mỗi ngày một bài. Cột Mã (hoặc Ngày viết) là ngày YYYY-MM-DD; Tiêu đề không bắt buộc; Nội dung tối đa 10.000 ký tự. Muốn thêm bài ở Sheet: thêm dòng mới, điền ngày vào cột Ngày viết, rồi viết Nội dung. Bài bị xóa (trong app hoặc bằng cột Xóa) biến khỏi trang này nhưng nằm 30 ngày trong Thùng rác của tab Nhật ký trong app để khôi phục.'],
   ['Cột "Sửa lúc" do Sheet tự điền khi bạn sửa tay, dùng để biết bản nào sửa sau cùng. Cột "Ghi chú đồng bộ" cho biết dòng nào app chưa nhận và vì sao; sửa dòng đó rồi đồng bộ lại.'],
   ['Ba trang "Tổng quan", "Tiến độ mục tiêu" và "Tuần" chỉ để xem (tab màu xanh lá), sẽ bị ghi đè mỗi lần đồng bộ. Các trang còn lại (tab màu cam) là nơi bạn sửa.'],
   [''],
@@ -132,11 +132,15 @@ export const guideRows = () => [
 
 /** Đồng bộ hai chiều: lấy Sheet, gộp vào máy, gửi lại kết quả. Dữ liệu trong máy luôn là bản đối chiếu cuối cùng. */
 const LAYOUT = 'v4';   // đổi khi thay bố cục trang xem: buộc ghi lại đầy đủ một lần
+const nz = (t) => JSON.stringify([t.headers.map(String), t.rows.map((r) => t.headers.map((_, i) => (r[i] == null ? '' : String(r[i])))) ]);
+const sameOne = (a, b) => !!a && !!b && nz(a) === nz(b);
 const sameTables = (a, b) => {
-  const nz = (t) => JSON.stringify([t.headers.map(String), t.rows.map((r) => t.headers.map((_, i) => (r[i] == null ? '' : String(r[i]))))]);
   const ka = Object.keys(a || {}).sort(), kb = Object.keys(b || {}).sort();
   return ka.join('|') === kb.join('|') && ka.every((k) => nz(a[k]) === nz(b[k]));
 };
+/** Dấu vân tay chữ (cùng thuật toán với Plan.gs): để biết bản sao lưu trên Sheet đã khớp chưa mà khỏi gửi lại cả bản. */
+export const textHash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + ':' + s.length; };
+const SCRIPT_SLIM = '2026-12-07';   // script từ bản này trở đi nhận gói gửi rút gọn (không kèm bản sao lưu khi không đổi)
 export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
   const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let busy = 0;
@@ -159,8 +163,17 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
         store.setSyncField({ lastReport: { at: now, fromSheet: 0, created: 0, deleted: 0, toSheet: 0, overwrittenPhone: 0, overwrittenSheet: 0, rejected: 0, scriptVersion: pulled.version || '' } });
         report.changedPhone = 0; report.skipped = true; return report;
       }
-      const payload = { action: 'snapshot', digest: pulled.digest, names: EDIT_SHEETS, tables: res.tables, sheets: buildDerived(store, todayYmd), guide: guideRows(), backup: JSON.stringify(store.exportAll()), at: now };
-      try { await call(conn, payload, fetchFn); }
+      // Chỉ gửi các bảng thật sự khác Sheet (nhật ký dài không phải gửi lại mỗi lần) và chỉ gửi bản sao lưu khi nó đã đổi.
+      // Lần đầu sau khi đổi bố cục hoặc script mới: gửi đủ để Sheet dựng lại định dạng.
+      const fullSend = String(st0.lastFull || '').split('|')[1] !== LAYOUT || st0.lastVersion !== (pulled.version || '');
+      const sendTables = {}; Object.keys(res.tables).forEach((k) => { if (fullSend || !sameOne(pulled.tables[k], res.tables[k])) sendTables[k] = res.tables[k]; });
+      const exp = store.exportAll(), backup = JSON.stringify(exp), bh = textHash(JSON.stringify(exp.tables)), slim = String(pulled.version || '') >= SCRIPT_SLIM && st0.lastBackupHash === bh;
+      const payload = { action: 'snapshot', digest: pulled.digest, names: EDIT_SHEETS, tables: sendTables, sheets: buildDerived(store, todayYmd), guide: guideRows(), backupHash: bh, at: now };
+      if (!slim) payload.backup = backup;
+      try {
+        try { await call(conn, payload, fetchFn); }
+        catch (e) { if (e.code === 'need_backup') { payload.backup = backup; await call(conn, payload, fetchFn); } else throw e; }
+      }
       catch (e) {
         if (e.code === 'conflict' && attempt === 0) continue;
         if (e.code === 'busy' && busy < 3) { busy++; await sleep(7000); attempt--; continue; }   // Sheet đang bận với lần đồng bộ trước: đợi rồi thử lại
@@ -169,7 +182,7 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
       if (changed > 0) store.setSafety(safety);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
-      store.setSyncField({ lastFull: todayYmd + '|' + LAYOUT, lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
+      store.setSyncField({ lastFull: todayYmd + '|' + LAYOUT, lastBackupHash: bh, lastVersion: pulled.version || '', lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
       report.changedPhone = changed; return report;
     }
   } catch (e) { store.markSyncError(e.message); throw e; }

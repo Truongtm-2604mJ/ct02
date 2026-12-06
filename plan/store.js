@@ -7,6 +7,8 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const str = (v, max = 2000) => String(v == null ? '' : v).trim().slice(0, max);
 const intIn = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const num = (v) => (v === '' || v == null || !Number.isFinite(+v) ? null : +v);
+const DIARY_ID = /^\d{4}-\d{2}-\d{2}$/;      // bài nhật ký thật: mã là ngày. Bài trong thùng rác có mã dạng x_<ngày>_<giờ xóa>.
+export const TRASH_DAYS = 30;                  // bài trong thùng rác được giữ bấy nhiêu ngày rồi tự xóa hẳn
 
 export function createStore(adapter, opts = {}) {
   const nowIso = opts.now || (() => new Date().toISOString());
@@ -76,8 +78,13 @@ export function createStore(adapter, opts = {}) {
     allNotes() { return all('notes').map(clone); },
     /** Nhật ký: mỗi ngày một bài, mã là ngày YYYY-MM-DD. Ngày chưa viết trả về bài trống (chưa lưu). */
     diary(date) { return clone(T.diary.get(date) || { id: date, title: '', body: '' }); },
-    hasDiary(date) { return T.diary.has(date); },
-    allDiary() { return sortBy(all('diary'), 'id').map(clone); },
+    hasDiary(date) { return DIARY_ID.test(date) && T.diary.has(date); },
+    allDiary() { return sortBy(all('diary').filter((r) => DIARY_ID.test(r.id)), 'id').map(clone); },
+    /** Thùng rác nhật ký: bài đã xóa, mới xóa trước. Mỗi bài có thêm date (ngày viết), deletedAt và expiresAt. */
+    trashDiary() {
+      return all('diary').filter((r) => r.deletedAt).sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : a.deletedAt > b.deletedAt ? -1 : 0))
+        .map((r) => Object.assign(clone(r), { expiresAt: new Date(Date.parse(r.deletedAt) + TRASH_DAYS * 864e5).toISOString() }));
+    },
     /** Mục tiêu chưa hoàn thành của chu kỳ trước, làm gợi ý cho chu kỳ mới. */
     suggestions(cycleId) {
       const cs = sortBy(all('cycles'), 'start'), i = cs.findIndex((c) => c.id === cycleId);
@@ -258,8 +265,39 @@ export function createStore(adapter, opts = {}) {
     const n = Object.assign(S.diary(date), patch || {}); n.id = date;
     n.title = str(n.title, DIARY_MAX_TITLE).replace(/\s*\n+\s*/g, ' ');
     n.body = String(n.body == null ? '' : n.body).replace(/\r\n?/g, '\n').replace(/\s+$/, '').slice(0, DIARY_MAX_BODY);
-    if (!n.title && !n.body.trim()) { if (T.diary.has(date)) { del('diary', date); emit('diary'); } return null; }
+    if (!n.title && !n.body.trim()) { if (T.diary.has(date)) S.trashDiaryEntry(date); return null; }   // bài bị xóa trống: không mất, vào thùng rác
     return put('diary', n);
+  };
+  /** Chuyển bài của một ngày vào thùng rác (giữ 30 ngày). Dòng trong Sheet sẽ biến mất ở lần đồng bộ sau. */
+  S.trashDiaryEntry = function (date) {
+    const r = DIARY_ID.test(String(date)) ? T.diary.get(date) : null; if (!r) fail('not_found', 'Không tìm thấy bài nhật ký.');
+    const at = nowIso(); let id = 'x_' + date + '_' + at.replace(/\D/g, ''), k = 1; while (T.diary.has(id)) id = 'x_' + date + '_' + at.replace(/\D/g, '') + '_' + (k++);
+    const rec = { id, date, title: r.title, body: r.body, deletedAt: at, createdAt: r.createdAt };
+    T.diary.delete(date); unpersist('diary', date); markDirty();
+    const saved = put('diary', rec, true); emit('diary'); return saved;
+  };
+  /** Khôi phục bài từ thùng rác. Nếu ngày đó đã có bài mới thì ghép bài cũ xuống cuối bài mới. Trả về bài sau khi khôi phục. */
+  S.restoreDiaryEntry = function (trashId) {
+    const t = T.diary.get(trashId); if (!t || !t.deletedAt) fail('not_found', 'Không tìm thấy bài trong thùng rác.');
+    const live = T.diary.get(t.date); let rec;
+    if (!live) rec = { id: t.date, title: t.title, body: t.body };
+    else {
+      const body = live.body && t.body ? live.body + '\n\n' + t.body : live.body || t.body;
+      if (body.length > DIARY_MAX_BODY) fail('too_long', 'Ngày này đã có bài mới nên không ghép được: tổng dài quá ' + DIARY_MAX_BODY + ' ký tự. Hãy rút gọn bài mới trước.');
+      rec = Object.assign({}, live, { title: live.title || t.title, body });
+    }
+    const saved = put('diary', rec, true); T.diary.delete(trashId); unpersist('diary', trashId); markDirty(); emit('diary'); return saved;
+  };
+  /** Xóa hẳn một bài trong thùng rác (không hoàn tác được). */
+  S.purgeDiaryEntry = function (trashId) {
+    const t = T.diary.get(trashId); if (!t || !t.deletedAt) fail('not_found', 'Không tìm thấy bài trong thùng rác.');
+    del('diary', trashId); emit('diary');
+  };
+  /** Tự xóa hẳn các bài đã nằm trong thùng rác quá 30 ngày. Trả về số bài đã xóa. */
+  S.purgeExpiredDiary = function () {
+    const lim = Date.parse(nowIso()) - TRASH_DAYS * 864e5; let n = 0;
+    all('diary').filter((r) => r.deletedAt && Date.parse(r.deletedAt) < lim).forEach((r) => { del('diary', r.id); n++; });
+    if (n) emit('diary'); return n;
   };
   S.saveReview = function (r) {
     openCycle(r.cycleId);
@@ -280,7 +318,7 @@ export function createStore(adapter, opts = {}) {
     else if (kind === 'taskWeek') { const w = must('tasksWeek', id, 'Không tìm thấy nhiệm vụ tuần.'); openCycle(w.cycleId); delDays((d) => d.taskWeekId === id); del('tasksWeek', id); }
     else if (kind === 'taskDay') { const d = must('tasksDay', id, 'Không tìm thấy việc ngày.'); openCycle(d.cycleId); del('tasksDay', id); }
     else if (kind === 'note') { must('notes', id, 'Không tìm thấy ghi chú.'); del('notes', id); }
-    else if (kind === 'diary') { must('diary', id, 'Không tìm thấy bài nhật ký.'); del('diary', id); }
+    else if (kind === 'diary') { must('diary', id, 'Không tìm thấy bài nhật ký.'); S.trashDiaryEntry(id); }   // xóa bài luôn là chuyển vào thùng rác
     else if (kind === 'review') { const r = must('reviews', id, 'Không tìm thấy review.'); openCycle(r.cycleId); del('reviews', id); }
     else fail('bad_kind', 'Loại dữ liệu không đúng.');
     emit('remove');

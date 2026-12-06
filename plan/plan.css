@@ -94,4 +94,5 @@
 .pl .dk-foot { display:flex; justify-content:space-between; font-size:12px; color:var(--mut); margin-top:6px; }
 .pl .dk-state { color:var(--ok); }
 .pl .dk-item.on { border-color:var(--acc); }
+.pl .dk-trash { cursor:default; }
 .pl .dk-snip { display:block; font-size:13px; color:var(--mut); margin:2px 0; white-space:normal; overflow-wrap:anywhere; }
