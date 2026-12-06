@@ -51,11 +51,21 @@ export function buildPayload(store, todayYmd) {
 }
 
 // ---- gọi Apps Script ----
+const TIMEOUT_MS = 100000;   // Apps Script lần đầu dựng định dạng có thể mất hơn một phút
 async function call(conn, body, fetchFn) {
   const f = fetchFn || (typeof fetch === 'function' ? fetch : null); if (!f) throw new Error('Thiết bị không hỗ trợ kết nối mạng.');
-  let res; try { res = await f(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: conn.key }, body)) }); }
-  catch (e) { throw new Error('Không kết nối được. Kiểm tra mạng rồi thử lại.'); }
-  let j; try { j = await res.json(); } catch (e) { throw new Error('Google trả về nội dung không đọc được. Kiểm tra lại mã kết nối và phiên bản triển khai.'); }
+  const ms = conn.timeoutMs || TIMEOUT_MS, ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null, timedOut = false;
+  const guard = new Promise((_, rej) => { timer = setTimeout(() => { timedOut = true; if (ctl) ctl.abort(); rej(new Error('timeout')); }, ms); });
+  let res, j;
+  try {
+    res = await Promise.race([f(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: conn.key }, body)), signal: ctl ? ctl.signal : undefined }), guard]);
+    j = await Promise.race([res.json(), guard]);
+  } catch (e) {
+    if (timedOut) { const err = new Error('Google trả lời quá lâu (hơn ' + Math.round(ms / 1000) + ' giây). Đợi một chút rồi thử lại.'); err.code = 'timeout'; throw err; }
+    if (res) throw new Error('Google trả về nội dung không đọc được. Kiểm tra lại mã kết nối và phiên bản triển khai.');
+    throw new Error('Không kết nối được. Kiểm tra mạng rồi thử lại.');
+  } finally { clearTimeout(timer); }
   if (!j.ok) { const e = new Error(j.error || 'Google từ chối yêu cầu.'); e.code = j.code || ''; throw e; }
   return j;
 }

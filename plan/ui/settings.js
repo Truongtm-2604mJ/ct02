@@ -45,7 +45,7 @@ export function open(app) {
         try { await sync.ping(c); app.setConn(c); msg('Kết nối được. Bấm Đồng bộ ngay để gửi dữ liệu.', true); box.querySelector('[data-act=push]').disabled = false; box.querySelector('[data-act=restore]').disabled = false; }
         catch (e) { msg(e.message, false); }
       },
-      push: async () => { msg('Đang đồng bộ…', true); try { const r = await app.push(true); msg('Đã đồng bộ' + (r ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : '') : '') + '.', !(r && r.rejected.length)); } catch (e) { msg(e.message, false); } },
+      push: async () => { msg('Đang đồng bộ…', true); try { const r = await app.push(true); if (r === null) { msg('Đang có một lần đồng bộ khác chạy. Đợi khoảng 2 phút rồi bấm lại, hoặc đóng hẳn app và mở lại.', false); return; } msg('Đã đồng bộ' + (r ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : '') : '') + '.', !(r && r.rejected.length)); } catch (e) { msg(e.message, false); } },
       undo: async () => { if (!(await confirmBox('Đưa dữ liệu trong máy về trạng thái trước lần nhận thay đổi từ Sheet gần nhất? Lần đồng bộ sau sẽ đẩy bản này lên Sheet.', 'Hoàn tác', true))) return; try { await sync.undoLastSync(store); app.refresh(); toast('Đã hoàn tác'); app.sheet.refresh(); } catch (e) { toast(e.message); } },
       restore: async () => {
         if (!(await confirmBox('Thay TOÀN BỘ dữ liệu kế hoạch trong máy bằng bản trên Google Sheet?\nDữ liệu hiện tại sẽ mất nếu chưa sao lưu.', 'Khôi phục', true))) return;

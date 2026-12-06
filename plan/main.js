@@ -21,7 +21,7 @@ let adapter;
 try { adapter = typeof indexedDB !== 'undefined' ? idbAdapter() : memoryAdapter(); } catch (e) { adapter = memoryAdapter(); }
 const store = createStore(adapter);
 const bound = new Set();
-let ready = false, pendingTab = null, curTab = 'hom', pushTimer = null, pushing = false;
+let ready = false, pendingTab = null, curTab = 'hom', pushTimer = null, pushing = 0;
 
 const app = {
   store, state: { date: null, cycleId: null, week: null, cycleId2: null },
@@ -39,14 +39,14 @@ const app = {
   /** Đồng bộ hai chiều. Trả về báo cáo; tự vẽ lại màn hình nếu nhận thay đổi từ Sheet. */
   async push(manual) {
     const c = app.conn(); if (!c) throw new Error('Chưa kết nối Google Sheet.');
-    if (pushing) return null; pushing = true;
+    if (pushing && Date.now() - pushing < 150000) return null; pushing = Date.now();
     try {
       const r = await sync.syncNow(store, c, today());
       if (r.changedPhone > 0) app.refresh();
       if (manual) toast('Đã đồng bộ' + (r.changedPhone ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' : '') + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : ''));
       else if (r.changedPhone || r.rejected.length) toast('Sheet: nhận ' + r.changedPhone + ' thay đổi' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối (xem Cài đặt)' : ''));
       return r;
-    } finally { pushing = false; updatePill(); }
+    } finally { pushing = 0; updatePill(); }
   }
 };
 app.sheet = createSheet(() => { if (parse(location.hash).view === 'detail') { if (history.length > 1) history.back(); else history.replaceState(null, '', location.pathname + location.search); } });
