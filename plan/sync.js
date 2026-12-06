@@ -130,11 +130,18 @@ export const guideRows = () => [
 ];
 
 /** Đồng bộ hai chiều: lấy Sheet, gộp vào máy, gửi lại kết quả. Dữ liệu trong máy luôn là bản đối chiếu cuối cùng. */
+const LAYOUT = 'v4';   // đổi khi thay bố cục trang xem: buộc ghi lại đầy đủ một lần
+const sameTables = (a, b) => {
+  const nz = (t) => JSON.stringify([t.headers.map(String), t.rows.map((r) => t.headers.map((_, i) => (r[i] == null ? '' : String(r[i]))))]);
+  const ka = Object.keys(a || {}).sort(), kb = Object.keys(b || {}).sort();
+  return ka.join('|') === kb.join('|') && ka.every((k) => nz(a[k]) === nz(b[k]));
+};
 export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
   const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let busy = 0;
   try {
     const safety = JSON.stringify(store.exportAll());
+    const st0 = store.syncState(), startDirty = !!st0.dirty;
     let changed = 0, report = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       const pulled = await call(conn, { action: 'pull', names: EDIT_SHEETS }, fetchFn);
@@ -143,6 +150,14 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
       const res = merge(store, pulled, store.getBase(), now);
       changed += res.report.changedPhone; report = res.report;
       const seqAt = store.seq();
+      const rp = res.report;
+      // Không có gì đổi ở cả hai bên và trang xem vẫn là của hôm nay: khỏi gửi lại, chỉ xác nhận đã khớp.
+      if (!startDirty && attempt === 0 && changed === 0 && rp.fromSheet + rp.created + rp.deleted + rp.overwrittenPhone + rp.overwrittenSheet === 0 && rp.rejected.length === 0
+        && st0.lastFull === todayYmd + '|' + LAYOUT && sameTables(pulled.tables, res.tables)) {
+        store.setBase(res.base); store.markSynced(now, seqAt);
+        store.setSyncField({ lastReport: { at: now, fromSheet: 0, created: 0, deleted: 0, toSheet: 0, overwrittenPhone: 0, overwrittenSheet: 0, rejected: 0, scriptVersion: pulled.version || '' } });
+        report.changedPhone = 0; report.skipped = true; return report;
+      }
       const payload = { action: 'snapshot', digest: pulled.digest, names: EDIT_SHEETS, tables: res.tables, sheets: buildDerived(store, todayYmd), guide: guideRows(), backup: JSON.stringify(store.exportAll()), at: now };
       try { await call(conn, payload, fetchFn); }
       catch (e) {
@@ -153,7 +168,7 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
       if (changed > 0) store.setSafety(safety);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
-      store.setSyncField({ lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
+      store.setSyncField({ lastFull: todayYmd + '|' + LAYOUT, lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
       report.changedPhone = changed; return report;
     }
   } catch (e) { store.markSyncError(e.message); throw e; }
