@@ -22,7 +22,7 @@ export function render(root, app) {
     html += '<div class="paper"><h2>Chưa có chu kỳ 12 tuần</h2><p class="muted">Hãy tạo chu kỳ ở tab <b>12 tuần</b>, rồi thêm mục tiêu và nhiệm vụ. Việc mỗi ngày sẽ tự điền từ đó.</p><div class="btnrow"><a class="act" style="text-align:center;text-decoration:none;color:#fff;padding:10px 14px;border-radius:10px" href="' + route.cycle('') + '" data-act="to12">Đến tab 12 tuần</a></div></div></div>';
     root.innerHTML = html; return;
   }
-  const w = weekOf(cy.start, date), inCycle = w >= 1 && w <= WEEKS + 1;
+  const w = weekOf(cy.start, date), inCycle = w >= 1 && w <= WEEKS;
   const days = store.tasksDay({ date }), sc = dayScore(days, date);
   const wk = inCycle && w <= WEEKS ? weekScore(cy, store.tasksDay({ cycleId: cy.id }), w, T) : null;
   html += '<div class="scores">' + ['company', 'personal'].map((g) => scoreBox(g, sc[g], null, 0, cy.thresholds[g])).join('') + '</div>';
@@ -41,7 +41,7 @@ export function render(root, app) {
   if (inCycle && w <= WEEKS && !cy.closed) html += '<div class="btnrow"><button type="button" class="alt" data-act="fill">Tự điền từ kế hoạch tuần</button></div>';
   root.innerHTML = html + '</div>';
 }
-const weekLabel = (cy, date) => { const w = weekOf(cy.start, date); return w < 1 ? 'Trước chu kỳ' : w > WEEKS ? 'Tuần tổng kết' : 'Tuần ' + w + '/' + WEEKS; };
+const weekLabel = (cy, date) => { const w = weekOf(cy.start, date); return w < 1 ? 'Trước chu kỳ' : w > WEEKS ? 'Sau chu kỳ' : 'Tuần ' + w + '/' + WEEKS; };
 
 export function bind(root, app) {
   const { store } = app;

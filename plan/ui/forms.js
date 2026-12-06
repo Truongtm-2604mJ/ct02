@@ -35,7 +35,7 @@ const submitRow = (label = 'Lưu') => '<div class="err" role="alert"></div><div 
 export function cycleForm(prev, suggestions, areas) {
   const nextMon = (() => { const t = today(); const m = mondayOf(t); return m < t ? addDays(m, 7) : m; })();
   const sugg = suggestions.length ? F('Mục tiêu chưa hoàn thành của chu kỳ trước (chọn để đưa sang)', suggestions.map((g) => '<label style="display:flex;gap:8px;margin:6px 0;color:var(--ink)"><input type="checkbox" name="carry" value="' + esc(g.id) + '" style="width:20px;height:20px"> <span><b>' + esc(g.name) + '</b> <span class="muted">' + GROUPS[g.group] + '</span></span></label>').join('')) : '';
-  return '<form>' + F('Tên chu kỳ', inp('name', '', 'vd Chu kỳ 2 (Q1 2027)')) + F('Bắt đầu (phải là Thứ Hai)', '<input type="date" name="start" value="' + nextMon + '">', 'Gồm 12 tuần thực hiện và tuần 13 để tổng kết.') + F('Tầm nhìn của chu kỳ', area('vision', '', 3, 'Vì sao bạn làm chu kỳ này?')) + sugg + submitRow('Tạo chu kỳ') + '</form>';
+  return '<form>' + F('Tên chu kỳ', inp('name', '', 'vd Chu kỳ 2 (Q1 2027)')) + F('Bắt đầu (phải là Thứ Hai)', '<input type="date" name="start" value="' + nextMon + '">', 'Gồm 12 tuần, tổng kết ở cuối tuần 12.') + F('Tầm nhìn của chu kỳ', area('vision', '', 3, 'Vì sao bạn làm chu kỳ này?')) + sugg + submitRow('Tạo chu kỳ') + '</form>';
 }
 
 export function goalForm(g, areas, locked) {

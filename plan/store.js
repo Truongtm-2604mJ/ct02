@@ -123,7 +123,7 @@ export function createStore(adapter, opts = {}) {
     if (all('cycles').some((x) => !x.closed)) fail('open_cycle', 'Cần kết thúc chu kỳ hiện tại trước khi tạo chu kỳ mới.');
     if (!isMonday(c.start)) fail('not_monday', 'Ngày bắt đầu phải là Thứ Hai.');
     const prev = sortBy(all('cycles'), 'start').pop();
-    if (prev && c.start <= addDays(prev.start, WEEKS * 7 + 6)) fail('overlap', 'Chu kỳ mới phải bắt đầu sau khi chu kỳ trước kết thúc (hết tuần 13).');
+    if (prev && c.start <= addDays(prev.start, WEEKS * 7 - 1)) fail('overlap', 'Chu kỳ mới phải bắt đầu sau khi chu kỳ trước kết thúc (hết tuần 12).');
     const s = S.settings();
     return put('cycles', { id: mk('cy', c.id, 'cycles'), name: str(c.name, 80) || 'Chu kỳ ' + (all('cycles').length + 1), start: c.start, vision: str(c.vision, 2000), thresholds: Object.assign({}, s.thresholds, c.thresholds || {}), closed: false });
   };
@@ -250,7 +250,7 @@ export function createStore(adapter, opts = {}) {
   };
   S.saveReview = function (r) {
     openCycle(r.cycleId);
-    if (!intIn(+r.week, 1, WEEKS + 1)) fail('bad_week', 'Tuần review phải từ 1 đến ' + (WEEKS + 1) + '.');
+    if (!intIn(+r.week, 1, WEEKS)) fail('bad_week', 'Tuần review phải từ 1 đến ' + WEEKS + '.');
     const rec = { id: r.cycleId + ':' + (+r.week), cycleId: r.cycleId, week: +r.week, good: str(r.good, 3000), block: str(r.block, 3000), adjust: str(r.adjust, 3000) };
     return put('reviews', Object.assign(T.reviews.get(rec.id) || {}, rec));
   };

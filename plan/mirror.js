@@ -185,7 +185,7 @@ export const TABLES = [
     key: 'reviews', sheet: 'Review tuần', cols: [{ h: 'Chu kỳ' }, { h: 'Mã chu kỳ', id: true }, { h: 'Tuần' }, { h: 'Làm tốt' }, { h: 'Vướng mắc' }, { h: 'Điều chỉnh' }],
     list: (st) => st.cycles().flatMap((c) => st.reviews(c.id)), get: (st, id) => st.cycles().flatMap((c) => st.reviews(c.id)).find((x) => x.id === id) || null,
     cells: (r, st) => [L.cycle(st, r.cycleId), r.cycleId, r.week, r.good, r.block, r.adjust],
-    parse: (r, st, base) => ({ cycleId: resolve(st, 'cycle', r['Chu kỳ'], r['Mã chu kỳ'], base, 'chu kỳ'), week: intIn(r['Tuần'], 'Tuần', 1, 13), good: norm(r['Làm tốt']), block: norm(r['Vướng mắc']), adjust: norm(r['Điều chỉnh']) }),
+    parse: (r, st, base) => ({ cycleId: resolve(st, 'cycle', r['Chu kỳ'], r['Mã chu kỳ'], base, 'chu kỳ'), week: intIn(r['Tuần'], 'Tuần', 1, 12), good: norm(r['Làm tốt']), block: norm(r['Vướng mắc']), adjust: norm(r['Điều chỉnh']) }),
     idFromFields: (f) => f.cycleId + ':' + f.week,
     save(st, f, id) { return st.saveReview({ cycleId: f.cycleId, week: f.week, good: f.good, block: f.block, adjust: f.adjust }); },
     remove: (st, id) => st.remove('review', id)

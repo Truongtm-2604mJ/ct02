@@ -12,10 +12,10 @@ const pickCycle = (app) => (app.state.cycleId2 ? app.store.cycle(app.state.cycle
 
 export function render(root, app) {
   const { store } = app, cy = pickCycle(app), T = app.todayYmd();
-  if (!cy) { root.innerHTML = '<div class="pl"><div class="paper"><h2>Bắt đầu chu kỳ 12 tuần</h2><p class="muted">Một chu kỳ gồm 12 tuần thực hiện và tuần 13 để tổng kết. Sau đó bạn chuyển sang chu kỳ kế tiếp.</p><div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ đầu tiên</button></div></div></div>'; return; }
+  if (!cy) { root.innerHTML = '<div class="pl"><div class="paper"><h2>Bắt đầu chu kỳ 12 tuần</h2><p class="muted">Một chu kỳ gồm 12 tuần, tổng kết ở cuối tuần 12. Sau đó bạn chuyển sang chu kỳ kế tiếp.</p><div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ đầu tiên</button></div></div></div>'; return; }
   const cs = cycleScore(cy, store, T), life = store.life(), area = new Map(life.areas.map((a) => [a.id, a.name]));
-  const last = addDays(cy.start, WEEKS * 7 + 6);
-  let h = '<div class="pl"><div class="paper"><div class="rt" style="float:right"><button type="button" class="lnk" data-act="editcycle">Sửa</button></div><h2>' + esc(cy.name) + (cy.closed ? ' <span class="tag">Đã kết thúc</span>' : '') + '</h2><div class="muted">' + fmtDMY(cy.start) + ' – ' + fmtDMY(last) + ' (gồm tuần 13 tổng kết) · hiện ở tuần ' + (cs.current || '–') + '/' + WEEKS + '</div>' +
+  const last = addDays(cy.start, WEEKS * 7 - 1);
+  let h = '<div class="pl"><div class="paper"><div class="rt" style="float:right"><button type="button" class="lnk" data-act="editcycle">Sửa</button></div><h2>' + esc(cy.name) + (cy.closed ? ' <span class="tag">Đã kết thúc</span>' : '') + '</h2><div class="muted">' + fmtDMY(cy.start) + ' – ' + fmtDMY(last) + ' (12 tuần) · hiện ở tuần ' + (cs.current || '–') + '/' + WEEKS + '</div>' +
     (cy.vision ? '<p style="margin:8px 0 0;font-style:italic">' + esc(cy.vision) + '</p>' : '') + '<div class="two" style="margin-top:10px">' +
     ['company', 'personal'].map((g) => '<div class="score ' + gcls(g) + '"><span>' + GROUPS[g] + ' · ngưỡng ' + Math.round(cy.thresholds[g] * 100) + '%</span><b>' + pct(cs.avg[g]) + '</b><span class="muted">' + cs.reached[g] + ' tuần đạt / ' + cs.evaluatedWeeks[g] + ' tuần đã xét</span></div>').join('') + '</div>' +
     '<div class="muted" style="margin-top:6px">Mục tiêu hoàn thành: <b>' + cs.goalsDone + '/' + cs.goalsTotal + '</b></div></div>';
@@ -35,7 +35,7 @@ export function render(root, app) {
     }).join('') : '<div class="empty">Chưa có mục tiêu.</div>', cy.closed ? '' : '<button type="button" class="lnk" data-act="addgoal" data-g="' + g + '" style="padding:0">+ Mục tiêu</button>');
   }
   h += '</div>';
-  if (!cy.closed) h += '<div class="paper"><h2>Kết thúc chu kỳ</h2><p class="muted">Khi xong tuần 13, bấm kết thúc để chuyển sang chu kỳ mới. Chu kỳ cũ chuyển sang chế độ chỉ xem và vẫn nằm trong tab Cuộc sống.</p><button type="button" class="dng" data-act="close">Kết thúc chu kỳ này</button></div>';
+  if (!cy.closed) h += '<div class="paper"><h2>Kết thúc chu kỳ</h2><p class="muted">Khi tổng kết xong ở cuối tuần 12, bấm kết thúc để chuyển sang chu kỳ mới. Chu kỳ cũ chuyển sang chế độ chỉ xem và vẫn nằm trong tab Cuộc sống.</p><button type="button" class="dng" data-act="close">Kết thúc chu kỳ này</button></div>';
   else if (!store.cycles().some((c) => !c.closed)) h += '<div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ mới</button></div>';
   root.innerHTML = h + '</div>';
 }

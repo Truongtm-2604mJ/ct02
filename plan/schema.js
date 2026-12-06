@@ -1,5 +1,5 @@
 // Hằng số và quy tắc dữ liệu của app Quản lý (phần Kế hoạch).
-export const WEEKS = 12;                  // 12 tuần thực hiện; tuần 13 để tổng kết
+export const WEEKS = 12;                  // 12 tuần; tổng kết ở cuối tuần 12
 export const MAX_SLOTS = 10;              // số vòng tròn tối đa trên một dòng việc ngày
 export const GROUPS = { company: 'Công ty', personal: 'Cá nhân' };
 export const GROUP_KEYS = Object.keys(GROUPS);

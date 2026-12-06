@@ -23,7 +23,7 @@ export function render(root, app) {
   if (!cycles.length) h += '<p class="muted">Chưa có chu kỳ nào.</p>';
   h += cycles.map((c) => {
     const cs = cycleScore(c, store, T);
-    return '<a class="item" href="' + route.cycle(c.id) + '"><b>' + esc(c.name) + ' ' + (c.closed ? '<span class="tag">Đã kết thúc</span>' : '<span class="tag done">Đang chạy</span>') + '</b><span class="sub"><span>' + fmtDMY(c.start) + ' – ' + fmtDMY(addDays(c.start, WEEKS * 7 + 6)) + '</span><span>Mục tiêu ' + cs.goalsDone + '/' + cs.goalsTotal + '</span></span>' +
+    return '<a class="item" href="' + route.cycle(c.id) + '"><b>' + esc(c.name) + ' ' + (c.closed ? '<span class="tag">Đã kết thúc</span>' : '<span class="tag done">Đang chạy</span>') + '</b><span class="sub"><span>' + fmtDMY(c.start) + ' – ' + fmtDMY(addDays(c.start, WEEKS * 7 - 1)) + '</span><span>Mục tiêu ' + cs.goalsDone + '/' + cs.goalsTotal + '</span></span>' +
       '<span class="sub"><span>Công ty: ' + pct(cs.avg.company) + ' · ' + cs.reached.company + ' tuần đạt</span><span>Cá nhân: ' + pct(cs.avg.personal) + ' · ' + cs.reached.personal + ' tuần đạt</span></span></a>';
   }).join('');
   if (!cycles.some((c) => !c.closed)) h += '<div class="btnrow"><button type="button" class="act" data-act="newcycle">' + (cycles.length ? 'Tạo chu kỳ mới' : 'Tạo chu kỳ đầu tiên') + '</button></div>';
