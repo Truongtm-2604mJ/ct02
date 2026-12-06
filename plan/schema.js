@@ -5,7 +5,8 @@ export const GROUPS = { company: 'Công ty', personal: 'Cá nhân' };
 export const GROUP_KEYS = Object.keys(GROUPS);
 export const PERCENTS = [0, 25, 50, 75, 100];
 export const KINDS = { habit: 'Thói quen hằng ngày', weekly: 'Theo tuần' };
-export const STORES = ['cycles', 'goals', 'tasks12', 'tasksWeek', 'tasksDay', 'notes', 'reviews', 'meta'];
+export const STORES = ['cycles', 'goals', 'tasks12', 'tasksWeek', 'tasksDay', 'notes', 'reviews', 'diary', 'meta'];
+export const DIARY_MAX_TITLE = 120, DIARY_MAX_BODY = 10000;   // một bài nhật ký mỗi ngày
 export const FORMAT = 'quan-ly-ke-hoach/1';
 
 export const DEFAULT_SETTINGS = {

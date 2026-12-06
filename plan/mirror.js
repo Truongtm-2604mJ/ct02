@@ -6,7 +6,7 @@
 //      chỉ Sheet đổi -> nhận về máy; chỉ máy đổi -> giữ, gửi lên Sheet; cả hai đổi -> bản sửa sau cùng thắng.
 //  - Xóa trong Sheet = điền cột "Xóa". Dòng bị xóa hẳn khỏi Sheet không bị coi là xóa: dòng được khôi phục ở lần gửi sau.
 //  - Dòng sai (thiếu tên, sai giờ, không tìm thấy mục cha...) không được nhận; dòng giữ nguyên trong Sheet kèm lý do ở cột "Ghi chú đồng bộ".
-import { GROUPS, KINDS } from './schema.js';
+import { GROUPS, KINDS, DIARY_MAX_TITLE, DIARY_MAX_BODY } from './schema.js';
 import { WD_SHORT, isDate, isTime, pad, dayNum, fromDayNum, sortBy } from './util.js';
 
 export const COL_ID = 'Mã', COL_DEL = 'Xóa', COL_STAMP = 'Sửa lúc', COL_NOTE = 'Ghi chú đồng bộ';
@@ -180,6 +180,22 @@ export const TABLES = [
     parse: (r) => { const ff = norm(r['Rảnh từ']); return { gratitude: norm(r['Biết ơn']), notes: norm(r['Ghi chú']), oneSentence: norm(r['Một câu về hôm nay']), freeFrom: ff ? timeOf(ff, 'Rảnh từ') : '' }; },
     save(st, f, id) { return st.saveNote(id, f); },
     remove: (st, id) => st.remove('note', id)
+  },
+  {
+    // Nhật ký: mỗi ngày một bài, mã là ngày. Cột "Ngày viết" chỉ để đọc cho dễ (dòng mới thêm tay có thể điền ngày vào đây thay cho cột Mã).
+    key: 'diary', sheet: 'Nhật ký', cols: [{ h: 'Ngày viết', ro: true }, { h: 'Tiêu đề' }, { h: 'Nội dung' }],
+    list: (st) => st.allDiary(), get: (st, id) => (st.hasDiary(id) ? st.diary(id) : null),
+    cells: (n) => [n.id, n.title, n.body],
+    idFromRow: (r) => { const v = norm(r[COL_ID]) || norm(r['Ngày viết']); return v ? dateOf(v, 'Mã (ngày)') : ''; },
+    parse: (r) => {
+      const title = norm(r['Tiêu đề']), body = norm(r['Nội dung']);
+      if (title.length > DIARY_MAX_TITLE) bad('Tiêu đề dài quá ' + DIARY_MAX_TITLE + ' ký tự');
+      if (body.length > DIARY_MAX_BODY) bad('Nội dung dài quá ' + DIARY_MAX_BODY + ' ký tự (hiện ' + body.length + '). Hãy chia sang ngày khác hoặc rút gọn.');
+      if (!title && !body) bad('Bài nhật ký trống');
+      return { title, body };
+    },
+    save(st, f, id) { return st.saveDiary(id, f); },
+    remove: (st, id) => st.remove('diary', id)
   },
   {
     key: 'reviews', sheet: 'Review tuần', cols: [{ h: 'Chu kỳ' }, { h: 'Mã chu kỳ', id: true }, { h: 'Tuần' }, { h: 'Làm tốt' }, { h: 'Vướng mắc' }, { h: 'Điều chỉnh' }],

@@ -121,6 +121,7 @@ export const guideRows = () => [
   ['Cột mục cha (Chu kỳ, Mục tiêu, Nhiệm vụ 12 tuần, Nhiệm vụ tuần): ghi đúng tên như app đang hiển thị, ví dụ "Chu kỳ 1 / Dự án A". Nếu có nhiều mục trùng tên thì điền thêm cột mã.'],
   ['Giờ ghi HH:MM (08:30). Ngày ghi YYYY-MM-DD (2026-12-09). Ngày trong tuần ghi T2 T3 T4 T5 T6 T7 CN. Nhóm ghi Công ty hoặc Cá nhân. Đánh giá % chỉ nhận 0, 25, 50, 75, 100.'],
   ['Vòng đã tô: số thứ tự các vòng đã tô, ví dụ "1 2 4".'],
+  ['Trang "Nhật ký": mỗi ngày một bài. Cột Mã (hoặc Ngày viết) là ngày YYYY-MM-DD; Tiêu đề không bắt buộc; Nội dung tối đa 10.000 ký tự. Muốn thêm bài ở Sheet: thêm dòng mới, điền ngày vào cột Ngày viết, rồi viết Nội dung.'],
   ['Cột "Sửa lúc" do Sheet tự điền khi bạn sửa tay, dùng để biết bản nào sửa sau cùng. Cột "Ghi chú đồng bộ" cho biết dòng nào app chưa nhận và vì sao; sửa dòng đó rồi đồng bộ lại.'],
   ['Ba trang "Tổng quan", "Tiến độ mục tiêu" và "Tuần" chỉ để xem (tab màu xanh lá), sẽ bị ghi đè mỗi lần đồng bộ. Các trang còn lại (tab màu cam) là nơi bạn sửa.'],
   [''],

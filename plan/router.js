@@ -5,6 +5,7 @@ export const route = {
   week: (cycleId, week) => '#/tuan/' + cycleId + '/' + week,
   cycle: (cycleId) => '#/12t/' + cycleId,
   life: () => '#/life',
+  diary: (date) => '#/dk' + (date ? '/' + date : ''),
   goal: (id) => '#/mt/' + id,
   task12: (id) => '#/n12/' + id,
   taskWeek: (id) => '#/nw/' + id,
@@ -19,6 +20,7 @@ export function parse(hash) {
     case 'tuan': return { view: 'week', cycleId: a || null, week: b ? +b : null };
     case '12t': return { view: 'cycle', cycleId: a || null };
     case 'life': return { view: 'life' };
+    case 'dk': return { view: 'diary', date: a || null };
     case 'mt': return { view: 'detail', level: 'goal', id: a };
     case 'n12': return { view: 'detail', level: 'task12', id: a };
     case 'nw': return { view: 'detail', level: 'taskWeek', id: a };

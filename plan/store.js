@@ -1,6 +1,6 @@
 // Kho dữ liệu: giữ toàn bộ bản ghi trong bộ nhớ, ghi xuống adapter (IndexedDB) ngay khi đổi.
 // Mọi quy tắc nghiệp vụ nằm ở đây: 4 cấp Mục tiêu 12 tuần > Nhiệm vụ 12 tuần > Nhiệm vụ tuần > Việc ngày.
-import { STORES, GROUPS, KINDS, PERCENTS, WEEKS, MAX_SLOTS, DEFAULT_SETTINGS, DEFAULT_LIFE, FORMAT, fail } from './schema.js';
+import { STORES, GROUPS, KINDS, PERCENTS, WEEKS, MAX_SLOTS, DEFAULT_SETTINGS, DEFAULT_LIFE, DIARY_MAX_TITLE, DIARY_MAX_BODY, FORMAT, fail } from './schema.js';
 import { uid, isDate, isMonday, weekday, weekOf, weekStart, addDays, isTime, toMin, slotCount, clamp, sortBy } from './util.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -74,6 +74,10 @@ export function createStore(adapter, opts = {}) {
     review(cycleId, week) { return clone(T.reviews.get(cycleId + ':' + week) || { id: cycleId + ':' + week, cycleId, week, good: '', block: '', adjust: '' }); },
     reviews(cycleId) { return all('reviews').filter((r) => r.cycleId === cycleId).map(clone); },
     allNotes() { return all('notes').map(clone); },
+    /** Nhật ký: mỗi ngày một bài, mã là ngày YYYY-MM-DD. Ngày chưa viết trả về bài trống (chưa lưu). */
+    diary(date) { return clone(T.diary.get(date) || { id: date, title: '', body: '' }); },
+    hasDiary(date) { return T.diary.has(date); },
+    allDiary() { return sortBy(all('diary'), 'id').map(clone); },
     /** Mục tiêu chưa hoàn thành của chu kỳ trước, làm gợi ý cho chu kỳ mới. */
     suggestions(cycleId) {
       const cs = sortBy(all('cycles'), 'start'), i = cs.findIndex((c) => c.id === cycleId);
@@ -248,6 +252,15 @@ export function createStore(adapter, opts = {}) {
     if (n.freeFrom && !isTime(n.freeFrom)) fail('bad_time', 'Giờ rảnh buổi tối không hợp lệ.');
     return put('notes', n);
   };
+  /** Lưu bài nhật ký của một ngày. Bài trống (không tiêu đề, không nội dung) thì xóa luôn, trả về null. */
+  S.saveDiary = function (date, patch) {
+    if (!isDate(date)) fail('bad_date', 'Ngày không hợp lệ.');
+    const n = Object.assign(S.diary(date), patch || {}); n.id = date;
+    n.title = str(n.title, DIARY_MAX_TITLE).replace(/\s*\n+\s*/g, ' ');
+    n.body = String(n.body == null ? '' : n.body).replace(/\r\n?/g, '\n').replace(/\s+$/, '').slice(0, DIARY_MAX_BODY);
+    if (!n.title && !n.body.trim()) { if (T.diary.has(date)) { del('diary', date); emit('diary'); } return null; }
+    return put('diary', n);
+  };
   S.saveReview = function (r) {
     openCycle(r.cycleId);
     if (!intIn(+r.week, 1, WEEKS)) fail('bad_week', 'Tuần review phải từ 1 đến ' + WEEKS + '.');
@@ -267,6 +280,7 @@ export function createStore(adapter, opts = {}) {
     else if (kind === 'taskWeek') { const w = must('tasksWeek', id, 'Không tìm thấy nhiệm vụ tuần.'); openCycle(w.cycleId); delDays((d) => d.taskWeekId === id); del('tasksWeek', id); }
     else if (kind === 'taskDay') { const d = must('tasksDay', id, 'Không tìm thấy việc ngày.'); openCycle(d.cycleId); del('tasksDay', id); }
     else if (kind === 'note') { must('notes', id, 'Không tìm thấy ghi chú.'); del('notes', id); }
+    else if (kind === 'diary') { must('diary', id, 'Không tìm thấy bài nhật ký.'); del('diary', id); }
     else if (kind === 'review') { const r = must('reviews', id, 'Không tìm thấy review.'); openCycle(r.cycleId); del('reviews', id); }
     else fail('bad_kind', 'Loại dữ liệu không đúng.');
     emit('remove');

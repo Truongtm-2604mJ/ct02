@@ -318,6 +318,7 @@
   <section id="tab-tuan" class="tab hide"><div id="pl-tuan"></div></section>
   <section id="tab-w12" class="tab hide"><div id="pl-w12"></div></section>
   <section id="tab-life" class="tab hide"><div id="pl-life"></div></section>
+  <section id="tab-dk" class="tab hide"><div id="pl-dk"></div></section>
 </main>
 
 <nav id="nav">
@@ -1051,9 +1052,9 @@ $('fSave').onclick = async function () {
 // ---- Khởi động ----
 var GROUPS = {
   spend: { title: 'Chi tiêu', color: '#1f6f5c', soft: '#e6f2ee', tabs: [['nhap', 'Nhập'], ['so', 'Số dư'], ['tk', 'Thống kê'], ['thang', 'Đầu tháng'], ['quy', 'Quỹ']] },
-  plan: { title: 'Kế hoạch', color: '#534AB7', soft: '#eeedfe', tabs: [['hom', 'Hôm nay'], ['tuan', 'Tuần'], ['w12', '12 tuần'], ['life', 'Cuộc sống']] }
+  plan: { title: 'Kế hoạch', color: '#534AB7', soft: '#eeedfe', tabs: [['hom', 'Hôm nay'], ['tuan', 'Tuần'], ['w12', '12 tuần'], ['life', 'Cuộc sống'], ['dk', 'Nhật ký']] }
 };
-var TABS = ['nhap', 'so', 'tk', 'thang', 'quy', 'hom', 'tuan', 'w12', 'life'], curTab = 'nhap', curGroup = 'spend', lastAll = 0;
+var TABS = ['nhap', 'so', 'tk', 'thang', 'quy', 'hom', 'tuan', 'w12', 'life', 'dk'], curTab = 'nhap', curGroup = 'spend', lastAll = 0;
 var lastTab = { spend: 'nhap', plan: 'hom' };
 function groupOf(t) { return GROUPS.plan.tabs.some(function (x) { return x[0] === t; }) ? 'plan' : 'spend'; }
 function showTab(t) {

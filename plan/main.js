@@ -10,10 +10,11 @@ import * as todayV from './ui/today.js';
 import * as weekV from './ui/week.js';
 import * as cycleV from './ui/cycle.js';
 import * as lifeV from './ui/life.js';
+import * as diaryV from './ui/diary.js';
 import * as detail from './ui/detail.js';
 import * as settingsV from './ui/settings.js';
 
-const VIEWS = { hom: todayV, tuan: weekV, w12: cycleV, life: lifeV };
+const VIEWS = { hom: todayV, tuan: weekV, w12: cycleV, life: lifeV, dk: diaryV };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bỏ qua */ } };
 
@@ -24,7 +25,7 @@ const bound = new Set();
 let ready = false, pendingTab = null, curTab = 'hom', pushTimer = null, pushing = 0;
 
 const app = {
-  store, state: { date: null, cycleId: null, week: null, cycleId2: null },
+  store, state: { date: null, cycleId: null, week: null, cycleId2: null, diaryDate: null, diaryQ: '', diaryShown: 40 },
   sheet: null,
   todayYmd: () => today(),
   settings: () => store.settings(),
@@ -107,6 +108,7 @@ function applyHash() {
   else if (r.view === 'week') { app.state.cycleId = r.cycleId; app.state.week = r.week; app.showTab('tuan'); }
   else if (r.view === 'cycle') { app.state.cycleId2 = r.cycleId || null; app.showTab('w12'); }
   else if (r.view === 'life') app.showTab('life');
+  else if (r.view === 'diary') { app.state.diaryDate = r.date; app.showTab('dk'); }
 }
 window.addEventListener('hashchange', applyHash);
 
