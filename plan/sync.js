@@ -137,7 +137,7 @@ export async function syncNow(store, conn, todayYmd, fetchFn) {
       if (changed > 0) store.setSafety(safety);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
-      store.setSyncField({ lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length } });
+      store.setSyncField({ lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
       report.changedPhone = changed; return report;
     }
   } catch (e) { store.markSyncError(e.message); throw e; }
