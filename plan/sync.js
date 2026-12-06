@@ -120,7 +120,9 @@ export const guideRows = () => [
 ];
 
 /** Đồng bộ hai chiều: lấy Sheet, gộp vào máy, gửi lại kết quả. Dữ liệu trong máy luôn là bản đối chiếu cuối cùng. */
-export async function syncNow(store, conn, todayYmd, fetchFn) {
+export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
+  const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
+  let busy = 0;
   try {
     const safety = JSON.stringify(store.exportAll());
     let changed = 0, report = null;
@@ -133,7 +135,11 @@ export async function syncNow(store, conn, todayYmd, fetchFn) {
       const seqAt = store.seq();
       const payload = { action: 'snapshot', digest: pulled.digest, names: EDIT_SHEETS, tables: res.tables, sheets: buildDerived(store, todayYmd), guide: guideRows(), backup: JSON.stringify(store.exportAll()), at: now };
       try { await call(conn, payload, fetchFn); }
-      catch (e) { if (e.code === 'conflict' && attempt === 0) continue; throw e; }
+      catch (e) {
+        if (e.code === 'conflict' && attempt === 0) continue;
+        if (e.code === 'busy' && busy < 3) { busy++; await sleep(7000); attempt--; continue; }   // Sheet đang bận với lần đồng bộ trước: đợi rồi thử lại
+        throw e;
+      }
       if (changed > 0) store.setSafety(safety);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
