@@ -69,8 +69,8 @@ export function buildDerived(store, todayYmd) {
   const shown = cycles.filter((c) => !c.closed).slice(-1)[0] || cycles[cycles.length - 1] || null;
   const over = [['Tổng quan kế hoạch 12 tuần'], ['Tính đến ngày ' + fmtDMY(todayYmd) + '. Trang này chỉ để xem, sẽ được ghi đè mỗi lần đồng bộ.'], []];
   const head = all['Tổng quan'][0], rows = all['Tổng quan'].slice(1);
+  if (!rows.length) over[2] = ['Chưa có chu kỳ nào. Tạo chu kỳ trong app (hoặc thêm một dòng ở trang "Chu kỳ"), rồi đồng bộ.'];
   over.push(head, ...rows);
-  if (!rows.length) over.push(['Chưa có chu kỳ nào. Tạo chu kỳ trong app, rồi bấm Đồng bộ ngay.']);
   over.push([]);
   over.push(['Điểm theo tuần' + (shown ? ': ' + shown.name : '')]);
   over.push(['Tuần', 'Công ty', 'Cá nhân', 'Ngưỡng công ty', 'Ngưỡng cá nhân']);
@@ -88,7 +88,20 @@ export function buildDerived(store, todayYmd) {
   const tuan = all['Tuần'].map((r, i) => (i === 0 ? r.concat(['Ngưỡng công ty', 'Ngưỡng cá nhân']) : r));
   const th = new Map(cycles.map((c) => [c.name, c.thresholds]));
   for (let i = 1; i < tuan.length; i++) { const t = th.get(tuan[i][0]); tuan[i].push(t ? t.company : '', t ? t.personal : ''); }
-  return { 'Tổng quan': over, 'Tiến độ mục tiêu': goals, 'Tuần': tuan };
+  // Trang Cuộc sống: tầm nhìn và các lĩnh vực, kèm tiến độ mục tiêu của chu kỳ đang xem.
+  const lifeRows = [['Cuộc sống: kế hoạch tổng thể'], ['Trang này chỉ để xem. Sửa tầm nhìn ở trang "Cài đặt" (dòng Tầm nhìn cuộc sống), sửa lĩnh vực ở trang "Lĩnh vực", hoặc sửa trong app.'], [], ['Tầm nhìn'], [life.vision || 'Chưa có tầm nhìn. Hãy viết ở app (tab Cuộc sống) hoặc ở trang "Cài đặt".'], [], ['Lĩnh vực và mục tiêu dài hạn' + (shown ? ' (tiến độ theo ' + shown.name + ')' : '')],
+    ['Lĩnh vực', 'Mục tiêu dài hạn', 'Mục tiêu chu kỳ này', 'Đã hoàn thành', 'Tiến độ việc', 'Thanh tiến độ việc']];
+  const gs = shown ? store.goals(shown.id) : [];
+  const line = (name, longGoal, list) => {
+    let done = 0, total = 0; list.forEach((g) => { const t = goalProgress(g, store).tasks; done += t.done; total += t.total; });
+    const r = total ? done / total : null;
+    return [name, longGoal, list.length, list.filter((g) => g.done).length, r == null ? '' : pc(r), bar(r)];
+  };
+  life.areas.forEach((a) => lifeRows.push(line(a.name, a.longGoal, gs.filter((g) => g.areaId === a.id))));
+  const orphan = gs.filter((g) => !life.areas.some((a) => a.id === g.areaId));
+  if (orphan.length) lifeRows.push(line('Chưa gán lĩnh vực', '', orphan));
+  if (lifeRows.length === 8) lifeRows.push(['Chưa có lĩnh vực nào. Thêm ở trang "Lĩnh vực".']);
+  return { 'Cuộc sống': lifeRows, 'Tổng quan': over, 'Tiến độ mục tiêu': goals, 'Tuần': tuan };
 }
 export const guideRows = () => [
   ['Cách dùng các sheet kế hoạch'], [''],
