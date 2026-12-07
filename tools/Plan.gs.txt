@@ -1,0 +1,453 @@
+/**
+ * QUẢN LÝ — KẾ HOẠCH: Google Apps Script cho đồng bộ hai chiều với app trên điện thoại.
+ *
+ * Bạn sửa được ở cả điện thoại và các sheet này. App gộp hai bên mỗi lần đồng bộ (bản sửa sau cùng thắng).
+ * Script chỉ đọc và ghi các sheet; việc gộp do app làm. Sheet ẩn "_Sao lưu" giữ bản sao đầy đủ để khôi phục điện thoại.
+ */
+
+const PLAN_VERSION = '2026-12-08-nhe';   // nhe: app hỏi mã kiểm tra trước, nhận gói nén, giữ bản sao lưu cũ khi app không gửi
+const BACKUP_SHEET = '_Sao lưu';
+const CHUNK = 40000;               // một ô tối đa 50.000 ký tự
+const EDIT = ['Chu kỳ', 'Lĩnh vực', 'Cài đặt', 'Mục tiêu', 'Nhiệm vụ 12 tuần', 'Nhiệm vụ tuần', 'Việc ngày', 'Ghi chú ngày', 'Nhật ký', 'Review tuần', 'Khối thời gian'];
+const VIEW = ['Cuộc sống', 'Tổng quan', 'Tiến độ mục tiêu', 'Tuần'];
+const GUIDE = 'Hướng dẫn';
+const ORDER = [GUIDE, 'Cuộc sống', 'Tổng quan', 'Tiến độ mục tiêu', 'Tuần'].concat(EDIT);
+const STAMP = 'Sửa lúc', ID = 'Mã', NOTE = 'Ghi chú đồng bộ', DEL = 'Xóa';
+const LISTS = { 'Nhóm': ['Công ty', 'Cá nhân'], 'Loại': ['Thói quen', 'Theo tuần'], 'Đánh giá %': ['0', '25', '50', '75', '100'], 'Đang dùng': ['Có', 'Không'], 'Màu': ['Xanh lá', 'Xanh dương', 'Cam', 'Tím', 'Hồng', 'Xanh ngọc', 'Xám', 'Đỏ'] };
+
+function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function tz_() { return ss_().getSpreadsheetTimeZone(); }
+
+// ---------- đọc ----------
+// Ô ngày giờ -> chữ: ngày "yyyy-MM-dd", giờ "HH:mm". Số giữ nguyên. Ô logic -> "Có" hoặc rỗng.
+function cell_(v) {
+  if (v instanceof Date) {
+    if (v.getFullYear() < 1900) return Utilities.formatDate(v, tz_(), 'HH:mm');
+    const hm = Utilities.formatDate(v, tz_(), 'HH:mm');
+    return Utilities.formatDate(v, tz_(), 'yyyy-MM-dd') + (hm === '00:00' ? '' : ' ' + hm);
+  }
+  if (typeof v === 'number') return v;
+  if (typeof v === 'boolean') return v ? 'Có' : '';
+  return v == null ? '' : String(v);
+}
+function readTable_(name) {
+  const sh = ss_().getSheetByName(name);
+  if (!sh || sh.getLastRow() < 1 || sh.getLastColumn() < 1) return null;
+  const vals = sh.getDataRange().getValues();
+  const headers = vals[0].map(function (h) { return String(cell_(h)); });
+  const rows = [];
+  for (let i = 1; i < vals.length; i++) {
+    const r = vals[i].map(cell_);
+    if (r.every(function (c) { return c === ''; })) continue;
+    rows.push(r);
+  }
+  return { headers: headers, rows: rows };
+}
+function names_(req) {
+  const list = Array.isArray(req.names) ? req.names : EDIT;
+  return list.filter(function (n) { return EDIT.indexOf(n) >= 0; });
+}
+function readTables_(names) {
+  const out = {};
+  names.forEach(function (n) { const t = readTable_(n); if (t) out[n] = t; });
+  return out;
+}
+// Dấu vân tay của dữ liệu các sheet sửa được: để biết Sheet có bị sửa giữa lúc app lấy về và gửi lại không.
+function fnv_(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h.toString(16) + ':' + s.length;
+}
+function digest_(tables) { return fnv_(JSON.stringify(tables)); }
+
+// ---------- ghi ----------
+function sheet_(name) { const ss = ss_(); return ss.getSheetByName(name) || ss.insertSheet(name); }
+function padRows_(rows, w) { return rows.map(function (r) { const o = []; for (let i = 0; i < w; i++) o.push(r[i] == null ? '' : r[i]); return o; }); }
+function grow_(sh, rows, cols) {
+  if (sh.getMaxRows() < rows) sh.insertRowsAfter(sh.getMaxRows(), rows - sh.getMaxRows());
+  if (sh.getMaxColumns() < cols) sh.insertColumnsAfter(sh.getMaxColumns(), cols - sh.getMaxColumns());
+}
+// Chuỗi bắt đầu bằng = + - @ trong sheet chỉ xem sẽ bị hiểu là công thức: thêm dấu nháy để giữ nguyên là chữ.
+function safe_(v) { return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : (v == null ? '' : v); }
+
+// ---------- giao diện (chỉ trang trí; lỗi ở đây không được làm hỏng việc đồng bộ) ----------
+const FONT = 'Arial';
+const STYLE_V = '3';   // tăng khi đổi giao diện: buộc dựng lại định dạng một lần
+const COLOR = { ink: '#1f2d28', head: '#2f6b57', band: '#f3f8f5', line: '#d5e0db', muted: '#8a8f8d', techHead: '#7f938b', delHead: '#b4562e', title: '#1f5a48', view: '#2f6b57', edit: '#e0933a', guide: '#9aa5a0' };
+// [nền, chữ]
+const CHIP = {
+  'Đạt': ['#c6e6d2', '#14532d'], 'Đang đạt': ['#e4f3d4', '#3b6a12'], 'Đang tụt': ['#fdeccb', '#7c4a00'], 'Không đạt': ['#f6cfca', '#8c1d18'],
+  'Đang chạy': ['#c6e6d2', '#14532d'], 'Đã kết thúc': ['#e6e9e8', '#555555'],
+  'Đã hoàn thành': ['#c6e6d2', '#14532d'], 'Đang làm': ['#d9e7f7', '#1d4f91'], 'Chưa có việc': ['#eceeed', '#666666'],
+  'Công ty': ['#d9e7f7', '#1d4f91'], 'Cá nhân': ['#eadff4', '#5b2d84'], 'Có': ['#c6e6d2', '#14532d']
+};
+const CHIP_COLS = ['Công ty kết quả', 'Cá nhân kết quả', 'Trạng thái', 'Nhóm', 'Xong', 'Đã hoàn thành'];
+const WIDTH = {
+  'Mã': 70, 'Sửa lúc': 120, 'Ghi chú đồng bộ': 220, 'Xóa': 55, 'Chu kỳ': 130, 'Tên': 200, 'Tầm nhìn': 420,
+  'Mô tả': 260, 'Feedback': 240, 'Các bước nhỏ': 260, 'Làm tốt': 260, 'Vướng mắc': 260, 'Điều chỉnh': 260, 'Vì sao': 220, 'Biết ơn': 220, 'Ghi chú': 260, 'Ngày viết': 100, 'Tiêu đề': 220, 'Nội dung': 560, 'Một câu về hôm nay': 260,
+  'Tên khối': 180, 'Màu': 100, 'Mục tiêu': 220, 'Nhiệm vụ': 220, 'Nhiệm vụ 12 tuần': 220, 'Nhiệm vụ tuần': 220, 'Lĩnh vực': 150, 'Chỉ số': 140,
+  'Thanh tiến độ việc': 170, 'Mục tiêu dài hạn': 320, 'Mục tiêu chu kỳ này': 120, 'Đã hoàn thành': 110, 'Thanh tiến độ chỉ số': 170, 'Tuần': 60, 'Từ tuần': 70, 'Đến tuần': 70, 'Buổi/tuần': 80, 'Thứ': 55, 'Nhóm': 85, 'Loại': 90, 'Trạng thái': 110
+};
+const CENTER = ['Tuần', 'Từ tuần', 'Đến tuần', 'Buổi/tuần', 'Thứ', 'Nhóm', 'Loại', 'Xóa', 'Xong', 'Đánh giá %', 'Đã hoàn thành', 'Đang dùng', 'Ngày', 'Ngày viết', 'Rảnh từ', 'Bắt đầu', 'Kết thúc', 'Từ ngày', 'Vòng đã tô', 'Tổng vòng', 'Hiện tại', 'Đích', 'Tuần hiện tại', 'Trạng thái', 'Công ty kết quả', 'Cá nhân kết quả'];
+const PCT = ['Điểm TB công ty', 'Điểm TB cá nhân', 'Công ty %', 'Cá nhân %', 'Tiến độ việc', 'Ngưỡng công ty', 'Ngưỡng cá nhân', 'Công ty', 'Cá nhân'];
+const DATE_COLS = ['Từ ngày', 'Bắt đầu'];
+
+function colLetter_(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function isTech_(h) { return h === ID || h === STAMP || /^Mã /.test(h); }
+
+function resetSheet_(sh) {
+  sh.clear();
+  try { sh.getBandings().forEach(function (b) { b.remove(); }); } catch (e) { /* bỏ qua */ }
+  try { sh.setConditionalFormatRules([]); } catch (e) { /* bỏ qua */ }
+  try { sh.getCharts().forEach(function (c) { sh.removeChart(c); }); } catch (e) { /* bỏ qua */ }
+}
+
+// Dựng bảng có tiêu đề ở dòng hdr, nData dòng dữ liệu (cộng thêm extra dòng trống kẻ sẵn để gõ tiếp).
+function styleTable_(sh, hdr, headers, nData, extra, o) {
+  const w = headers.length, nShow = Math.max(nData + (extra || 0), 1), tail = SpreadsheetApp;
+  const body = sh.getRange(hdr + 1, 1, nShow, w), whole = sh.getRange(hdr, 1, nShow + 1, w);
+  whole.setFontFamily(FONT).setFontSize(10).setFontColor(COLOR.ink).setVerticalAlignment('middle').setWrapStrategy(tail.WrapStrategy.WRAP);
+  whole.setBorder(true, true, true, true, true, true, COLOR.line, tail.BorderStyle.SOLID);
+  const bd = body.applyRowBanding(tail.BandingTheme.LIGHT_GREY, false, false);
+  bd.setFirstRowColor('#ffffff').setSecondRowColor(COLOR.band);
+  const head = sh.getRange(hdr, 1, 1, w);
+  head.setBackground(COLOR.head).setFontColor('#ffffff').setFontWeight('bold').setHorizontalAlignment('center').setWrapStrategy(tail.WrapStrategy.WRAP);
+  sh.setRowHeight(hdr, 38);
+  const rules = [];
+  headers.forEach(function (h, i) {
+    const col = i + 1;
+    sh.setColumnWidth(col, WIDTH[h] || 100);
+    const colRange = sh.getRange(hdr + 1, col, nShow, 1);
+    if (CENTER.indexOf(h) >= 0) colRange.setHorizontalAlignment('center');
+    if (isTech_(h)) { colRange.setFontColor(COLOR.muted).setFontSize(8); sh.getRange(hdr, col).setBackground(COLOR.techHead); }
+    if (h === DEL) sh.getRange(hdr, col).setBackground(COLOR.delHead);
+    if (h === NOTE) colRange.setFontSize(9);
+    if (!o.edit && PCT.indexOf(h) >= 0) colRange.setNumberFormat('0%').setHorizontalAlignment('center');
+    if (!o.edit && DATE_COLS.indexOf(h) >= 0) colRange.setNumberFormat('dd/mm/yyyy');
+    if (o.mono && /^Thanh/.test(h)) colRange.setFontFamily('Courier New').setFontColor(COLOR.head);
+    if (CHIP_COLS.indexOf(h) >= 0) Object.keys(CHIP).forEach(function (k) {
+      rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(k).setBackground(CHIP[k][0]).setFontColor(CHIP[k][1]).setBold(true).setRanges([colRange]).build());
+    });
+    if (o.edit && h === 'Đánh giá %') {
+      rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('100').setBackground('#c6e6d2').setFontColor('#14532d').setBold(true).setRanges([colRange]).build());
+      rules.push(SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('0').setBackground('#f6cfca').setFontColor('#8c1d18').setRanges([colRange]).build());
+    }
+    if (o.edit && h === NOTE) rules.push(SpreadsheetApp.newConditionalFormatRule().whenCellNotEmpty().setBackground('#f6cfca').setFontColor('#8c1d18').setRanges([colRange]).build());
+    if (o.edit && h === DEL) o.delCol = col;
+  });
+  if (o.edit && o.delCol) {
+    const f = '=$' + colLetter_(o.delCol) + (hdr + 1) + '<>""';
+    rules.unshift(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(f).setBackground('#efe4e2').setFontColor('#9a9a9a').setStrikethrough(true).setRanges([body]).build());
+  }
+  const old = sh.getConditionalFormatRules(); sh.setConditionalFormatRules(old.concat(rules));
+}
+
+function trimHead_(row) { const h = row.map(String); while (h.length && h[h.length - 1] === '') h.pop(); return h; }
+
+function styleLife_(sh, data, w) {
+  sh.getRange(1, 1, data.length, Math.max(w, 6)).setFontFamily(FONT).setFontSize(10).setFontColor(COLOR.ink);
+  sh.getRange(1, 1).setFontSize(18).setFontWeight('bold').setFontColor(COLOR.title);
+  sh.getRange(2, 1).setFontColor(COLOR.muted).setFontStyle('italic');
+  sh.getRange(4, 1).setFontSize(13).setFontWeight('bold').setFontColor(COLOR.title);
+  const text = String(data[4][0] || ''), box = sh.getRange(5, 1, 1, 6);
+  box.merge(); box.setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP).setVerticalAlignment('top').setFontSize(12).setBackground('#f3f8f5').setBorder(true, true, true, true, false, false, COLOR.line, SpreadsheetApp.BorderStyle.SOLID);
+  sh.setRowHeight(5, Math.max(60, Math.ceil(text.length / 80 + (text.split('\n').length - 1)) * 22 + 20));
+  sh.getRange(7, 1).setFontSize(13).setFontWeight('bold').setFontColor(COLOR.title);
+  const empty = data.length > 8 && /^Chưa có lĩnh vực/.test(String(data[8][0]));
+  styleTable_(sh, 8, trimHead_(data[7]), empty ? 0 : data.length - 8, 0, { mono: true });
+  if (empty) sh.getRange(9, 1).setWrapStrategy(SpreadsheetApp.WrapStrategy.OVERFLOW).setFontColor(COLOR.muted);
+  sh.setColumnWidth(1, 170); sh.setColumnWidth(2, 320); sh.setColumnWidth(3, 120); sh.setColumnWidth(4, 110); sh.setColumnWidth(5, 100); sh.setColumnWidth(6, 170);
+  sh.setFrozenRows(0);
+}
+
+function styleView_(sh, name, data, w) {
+  sh.setHiddenGridlines(true);
+  sh.setTabColor(name === GUIDE ? COLOR.guide : COLOR.view);
+  if (name === GUIDE) {
+    sh.setColumnWidth(1, 860);
+    sh.getRange(1, 1, data.length, 1).setFontFamily(FONT).setFontSize(11).setFontColor(COLOR.ink).setWrapStrategy(SpreadsheetApp.WrapStrategy.WRAP).setVerticalAlignment('top');
+    sh.getRange(1, 1).setFontSize(18).setFontWeight('bold').setFontColor(COLOR.title);
+    data.forEach(function (r, i) { if (r[0] === 'Màu sắc') sh.getRange(i + 1, 1).setFontWeight('bold').setFontSize(13).setFontColor(COLOR.title); });
+    return;
+  }
+  if (name === 'Tổng quan') { styleOverview_(sh, data, w); return; }
+  if (name === 'Cuộc sống') { styleLife_(sh, data, w); return; }
+  const headers = data[0].map(String);
+  styleTable_(sh, 1, headers, data.length - 1, 0, { mono: name === 'Tiến độ mục tiêu' });
+  sh.setFrozenRows(1);
+}
+
+function styleOverview_(sh, data, w) {
+  sh.getRange(1, 1, data.length, Math.max(w, 5)).setFontFamily(FONT).setFontSize(10).setFontColor(COLOR.ink);
+  sh.getRange(1, 1).setFontSize(18).setFontWeight('bold').setFontColor(COLOR.title);
+  sh.getRange(2, 1).setFontColor(COLOR.muted).setFontStyle('italic');
+  let cyc = -1, sec = -1;
+  data.forEach(function (r, i) { if (r[0] === 'Chu kỳ' && cyc < 0) cyc = i; if (typeof r[0] === 'string' && /^Điểm theo tuần/.test(r[0])) sec = i; });
+  if (cyc >= 0) {
+    const n = (sec >= 0 ? sec - 1 : data.length) - cyc - 1;
+    styleTable_(sh, cyc + 1, trimHead_(data[cyc]), Math.max(n, 0), 0, {});
+  }
+  if (sec >= 0) {
+    sh.getRange(sec + 1, 1).setFontSize(13).setFontWeight('bold').setFontColor(COLOR.title);
+    const hdr = sec + 2, rows = data.length - hdr;
+    styleTable_(sh, hdr, trimHead_(data[hdr - 1]), rows, 0, {});
+    // cột A của bảng điểm theo tuần ("T1"…) hẹp hơn cột chu kỳ ở trên nên giữ bề rộng chung; biểu đồ đặt bên phải bảng này
+    try { addWeekChart_(sh, hdr, rows, (data[sec][0] || '').replace(/^Điểm theo tuần:?\s*/, '')); } catch (e) { /* biểu đồ là phần thêm */ }
+  }
+  sh.setColumnWidth(1, 150);
+  sh.setFrozenRows(0);
+}
+
+function addWeekChart_(sh, hdr, rows, label) {
+  const range = sh.getRange(hdr, 1, rows + 1, 5);
+  const chart = sh.newChart().setChartType(Charts.ChartType.COMBO).addRange(range).setNumHeaders(1)
+    .setPosition(hdr - 1, 7, 10, 0)
+    .setOption('title', 'Điểm theo tuần so với ngưỡng' + (label ? ' (' + label + ')' : ''))
+    .setOption('width', 620).setOption('height', 340)
+    .setOption('legend', { position: 'bottom' })
+    .setOption('colors', ['#2f6b57', '#7a4fa3', '#2f6b57', '#7a4fa3'])
+    .setOption('vAxis', { viewWindow: { min: 0, max: 1 }, format: '#%', gridlines: { color: '#e6ece9' } })
+    .setOption('seriesType', 'bars')
+    .setOption('series', { 0: { type: 'bars' }, 1: { type: 'bars' }, 2: { type: 'line', lineDashStyle: [6, 4], pointSize: 0 }, 3: { type: 'line', lineDashStyle: [6, 4], pointSize: 0 } })
+    .build();
+  sh.insertChart(chart);
+}
+
+// Định dạng tốn nhiều lệnh gọi, nên chỉ dựng khi bố cục đổi; các lần sau chỉ thay giá trị.
+function styleKey_(name) { return 'ST_' + name; }
+function styledSame_(name, sig) { return PropertiesService.getScriptProperties().getProperty(styleKey_(name)) === sig; }
+function markStyled_(name, sig) { PropertiesService.getScriptProperties().setProperty(styleKey_(name), sig); }
+function wipeValues_(sh) { const r = sh.getLastRow(), c = sh.getLastColumn(); if (r > 0 && c > 0) sh.getRange(1, 1, r, c).clearContent(); }
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+function setProp_(k, v) { PropertiesService.getScriptProperties().setProperty(k, String(v)); }
+// So hai bảng sau khi chuẩn hóa mọi ô thành chữ: nếu giống hệt thì khỏi ghi lại.
+function sameTable_(a, b) {
+  if (!a || !b) return false;
+  const nz = function (t) { const w = t.headers.length; return JSON.stringify([t.headers.map(String), t.rows.map(function (r) { const o = []; for (let i = 0; i < w; i++) o.push(r[i] == null ? '' : String(r[i])); return o; })]); };
+  return nz(a) === nz(b);
+}
+function trimmedLen_(data) { let n = data.length; while (n > 0 && data[n - 1].every(function (c) { return c === '' || c == null; })) n--; return n; }
+function sigView_(name, data, w) {
+  const p = [STYLE_V, data.length, w];
+  if (name === 'Cuộc sống') p.push(Math.ceil(String(data[4] && data[4][0] || '').length / 80), /^Chưa có lĩnh vực/.test(String(data[8] && data[8][0] || '')) ? 'e' : '');
+  if (name === 'Tổng quan') p.push((data.filter(function (r) { return /^Điểm theo tuần/.test(String(r[0])); })[0] || [''])[0]);
+  return p.join('|');
+}
+
+function writeView_(name, rows) {
+  const existed = !!ss_().getSheetByName(name), sh = sheet_(name);
+  if (!rows || !rows.length) { resetSheet_(sh); return 0; }
+  let w = 0; rows.forEach(function (r) { if (r.length > w) w = r.length; });
+  const data = padRows_(rows, w).map(function (r) { return r.map(safe_); });
+  const sig = sigView_(name, data, w), same = existed && styledSame_(name, sig), hash = digest_(data);
+  if (same && prop_('VH_' + name) === hash && sh.getLastRow() >= trimmedLen_(data)) return data.length;   // không đổi gì, khỏi ghi
+  if (same) wipeValues_(sh); else resetSheet_(sh);
+  grow_(sh, data.length, Math.max(w, name === 'Tổng quan' ? 16 : w));
+  sh.getRange(1, 1, data.length, w).setValues(data);
+  if (!same) {
+    try { styleView_(sh, name, data, w); markStyled_(name, sig); } catch (e) { fallbackHead_(sh, name, w); }
+  }
+  setProp_('VH_' + name, hash);
+  return data.length;
+}
+function fallbackHead_(sh, name, w) {
+  try { if (name !== GUIDE) { sh.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#e6f1ec'); sh.setFrozenRows(1); } } catch (e) { /* bỏ qua */ }
+}
+
+// Ghi chỉ phần khác nhau của bảng sửa được: từ dòng đầu tiên khác đến dòng cuối cùng khác (hoặc đến hết nếu số dòng đổi).
+// Trả về false nếu không an toàn để ghi từng phần (tiêu đề đổi, có dòng trống xen giữa, có chữ ngoài bảng): khi đó ghi lại cả bảng.
+function writeDiff_(sh, t, cur, w) {
+  try {
+    if (!cur || !cur.headers || cur.headers.length !== w || cur.headers.some(function (h, i) { return String(h) !== String(t.headers[i]); })) return false;
+    if (sh.getLastRow() !== cur.rows.length + 1) return false;
+    const nz = function (r) { const o = []; for (let i = 0; i < w; i++) o.push(r[i] == null ? '' : String(r[i])); return o.join('\u0001'); };
+    const a = cur.rows.map(nz), b = t.rows.map(nz), common = Math.min(a.length, b.length);
+    let first = 0; while (first < common && a[first] === b[first]) first++;
+    let last;
+    if (a.length === b.length) { last = b.length - 1; while (last >= first && a[last] === b[last]) last--; if (last < first) return true; }
+    else last = Math.max(a.length, b.length) - 1;
+    grow_(sh, last + 3, w);
+    const vals = [];
+    for (let i = first; i <= last; i++) vals.push(i < b.length ? padRows_([t.rows[i]], w)[0] : padRows_([[]], w)[0]);
+    sh.getRange(first + 2, 1, vals.length, w).setValues(vals);
+    return true;
+  } catch (e) { return false; }
+}
+
+function writeEdit_(name, t, cur) {
+  const existed = !!ss_().getSheetByName(name), sh = sheet_(name);
+  const headers = t.headers, w = headers.length, n = t.rows.length + 1, EXTRA = 30, want = n - 1 + EXTRA;
+  const sig = STYLE_V + '|' + headers.join('|'), prev = (PropertiesService.getScriptProperties().getProperty(styleKey_(name)) || '').split('#');
+  const same = existed && prev[0] === sig && Number(prev[1] || 0) >= n - 1;   // đã kẻ đủ dòng cho dữ liệu hiện có (thêm dòng trong phần chừa sẵn thì không dựng lại định dạng)
+  if (same && sameTable_(cur, t)) return n - 1;   // Sheet đã đúng như bản gộp: khỏi ghi lại
+  if (same && writeDiff_(sh, t, cur, w)) return n - 1;   // chỉ ghi các dòng đổi (nhật ký dài không bị ghi lại cả trang)
+  if (same) wipeValues_(sh); else resetSheet_(sh);
+  grow_(sh, Math.max(n + EXTRA, 2), w);
+  // Ô chữ thuần: giờ, ngày, "=..." không bị Sheets tự đổi kiểu hay hiểu là công thức. Đã đặt khi dựng định dạng.
+  if (!same) sh.getRange(1, 1, Math.max(sh.getMaxRows(), n), w).setNumberFormat('@');
+  sh.getRange(1, 1, n, w).setValues(padRows_([headers].concat(t.rows), w));
+  if (!same) {
+    try {
+      sh.setHiddenGridlines(true); sh.setTabColor(COLOR.edit);
+      headers.forEach(function (h, i) {
+        if (LISTS[h]) {
+          const rule = SpreadsheetApp.newDataValidation().requireValueInList(LISTS[h], true).setAllowInvalid(false).build();
+          sh.getRange(2, i + 1, Math.max(sh.getMaxRows() - 1, 1), 1).setDataValidation(rule);
+        }
+      });
+      styleTable_(sh, 1, headers, n - 1, EXTRA, { edit: true });
+      sh.setFrozenRows(1);
+      PropertiesService.getScriptProperties().setProperty(styleKey_(name), sig + '#' + want);
+    } catch (e) { fallbackHead_(sh, name, w); }
+  }
+  return n - 1;
+}
+
+function backupMatches_(h) { return !!h && !!ss_().getSheetByName(BACKUP_SHEET) && prop_('BK_H2') === h && Number(prop_('BK_CHUNKS') || 0) > 0; }
+// Bản sao lưu chia thành các phần 40.000 ký tự; chỉ ghi lại những phần khác phần đang có (thêm một bài nhật ký ở cuối thì chỉ đổi vài phần cuối).
+function writeBackup_(json, at, given) {
+  const had = !!ss_().getSheetByName(BACKUP_SHEET), hash = given || fnv_(json);   // app gửi dấu vân tay của dữ liệu (không tính giờ xuất) để nhận ra bản không đổi
+  if (had && prop_('BK_H2') === hash && Number(prop_('BK_CHUNKS') || 0) > 0) return Number(prop_('BK_CHUNKS'));
+  const sh = sheet_(BACKUP_SHEET);
+  const parts = [];
+  for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
+  if (!parts.length) parts.push('');
+  const oldN = had ? Number(prop_('BK_CHUNKS') || 0) : 0;
+  grow_(sh, Math.max(parts.length, oldN) + 1, 4);
+  sh.getRange(1, 1, 1, 4).setValues([['Phần', 'Dữ liệu (đừng sửa)', 'Số phần', 'Lúc sao lưu']]);
+  let old = [];
+  if (oldN > 0) { try { old = sh.getRange(2, 2, oldN, 1).getValues(); } catch (e) { old = []; } }
+  let i = 0;
+  while (i < parts.length) {
+    if (i < oldN && old[i] && String(old[i][0]) === parts[i]) { i++; continue; }
+    let j = i; while (j + 1 < parts.length && !(j + 1 < oldN && old[j + 1] && String(old[j + 1][0]) === parts[j + 1])) j++;
+    const vals = []; for (let k = i; k <= j; k++) vals.push([String(k + 1), parts[k]]);
+    const rg = sh.getRange(i + 2, 1, vals.length, 2); rg.setNumberFormat('@'); rg.setValues(vals);
+    i = j + 1;
+  }
+  if (oldN > parts.length) { const blank = []; for (let k = parts.length; k < oldN; k++) blank.push(['', '']); sh.getRange(parts.length + 2, 1, blank.length, 2).setValues(blank); }
+  sh.getRange(2, 3, 1, 2).setValues([[parts.length, at || '']]);
+  sh.hideSheet();
+  setProp_('BK_H2', hash); setProp_('BK_CHUNKS', parts.length);
+  return parts.length;
+}
+function readBackup_() {
+  const sh = ss_().getSheetByName(BACKUP_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const n = Number(sh.getRange(2, 3).getValue()) || 0;
+  if (!n) return null;
+  const vals = sh.getRange(2, 1, n, 2).getValues();
+  let s = ''; for (let i = 0; i < vals.length; i++) s += String(vals[i][1]);
+  return { backup: s, at: String(sh.getRange(2, 4).getValue() || '') };
+}
+
+// ---------- hành động ----------
+function pull_(req) {
+  const names = names_(req), tables = readTables_(names);
+  return { ok: true, version: PLAN_VERSION, tables: tables, digest: digest_(tables), at: new Date().toISOString() };
+}
+
+function snapshot_(req) {
+  if (!req.tables || typeof req.tables !== 'object') return { ok: false, error: 'Thiếu dữ liệu bảng.' };
+  if (typeof req.backup !== 'string' && typeof req.backupHash !== 'string' && !req.keepBackup) return { ok: false, error: 'Thiếu bản sao lưu.' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, code: 'busy', error: 'Sheet đang bận, thử lại sau ít giây.' };
+  try {
+    const names = names_(req);
+    const cur = readTables_(names);
+    if (req.digest && digest_(cur) !== req.digest) return { ok: false, code: 'conflict', error: 'Sheet vừa được sửa trong lúc đồng bộ, đang thử lại.' };
+    // Gói rút gọn (không kèm bản sao lưu) chỉ hợp lệ khi bản sao lưu trên Sheet khớp dấu vân tay; không thì app gửi lại đủ. Kiểm trước khi ghi gì.
+    if (typeof req.backup !== 'string' && !req.keepBackup && !backupMatches_(req.backupHash)) return { ok: false, code: 'need_backup', error: 'Cần gửi bản sao lưu đầy đủ.' };
+    const counts = {};
+    EDIT.forEach(function (n) { if (req.tables[n]) counts[n] = writeEdit_(n, req.tables[n], cur[n]); });
+    VIEW.forEach(function (n) { if (req.sheets && req.sheets[n]) counts[n] = writeView_(n, req.sheets[n]); });
+    if (Array.isArray(req.guide)) writeView_(GUIDE, req.guide);
+    const chunks = typeof req.backup === 'string' ? writeBackup_(req.backup, req.at, typeof req.backupHash === 'string' ? req.backupHash : '') : Number(prop_('BK_CHUNKS') || 0);
+    const ss = ss_(); let pos = 1;
+    ORDER.forEach(function (n) { const sh = ss.getSheetByName(n); if (!sh) return; if (sh.getIndex() !== pos) { ss.setActiveSheet(sh); ss.moveActiveSheet(pos); } pos++; });
+    return { ok: true, version: PLAN_VERSION, counts: counts, chunks: chunks, digest: req.wantDigest ? digest_(readTables_(names)) : undefined };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------- API & menu ----------
+function respond_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function constEq_(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+function doGet() { return respond_({ ok: true, service: 'quan-ly-ke-hoach', version: PLAN_VERSION }); }
+
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return respond_({ ok: false, error: 'bad_request' }); }
+  const key = PropertiesService.getScriptProperties().getProperty('APP_KEY');
+  if (!key || !constEq_(String(req && req.key || ''), key)) { Utilities.sleep(1000); return respond_({ ok: false, error: 'Sai khóa kết nối. Lấy lại mã trong menu Kế hoạch của Sheet.' }); }
+  // Gói nén: app gửi { key, gz } với gz là nội dung JSON đã nén gzip rồi mã hóa base64 (nhỏ hơn nhiều lần). Khóa đã được kiểm ở trên.
+  if (req && typeof req.gz === 'string') {
+    try { req = JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(req.gz), 'application/x-gzip')).getDataAsString('UTF-8')); }
+    catch (err) { return respond_({ ok: false, error: 'Không đọc được gói nén.' }); }
+  }
+  try {
+    switch (req.action) {
+      case 'ping': return respond_({ ok: true, version: PLAN_VERSION });
+      case 'pull': return respond_(pull_(req));
+      case 'digest': return respond_({ ok: true, version: PLAN_VERSION, digest: digest_(readTables_(names_(req))) });
+      case 'snapshot': return respond_(snapshot_(req));
+      case 'restore': { const b = readBackup_(); return respond_(b ? { ok: true, backup: b.backup, at: b.at } : { ok: false, error: 'Sheet chưa có bản sao lưu.' }); }
+      default: return respond_({ ok: false, error: 'Hành động không hợp lệ' });
+    }
+  } catch (err) {
+    return respond_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+// Tự ghi giờ sửa vào cột "Sửa lúc" khi bạn sửa tay trong Sheet. App dựa vào đó để biết bản nào sửa sau cùng.
+function onEdit(e) {
+  try {
+    const rg = e.range, sh = rg.getSheet();
+    if (EDIT.indexOf(sh.getName()) < 0) return;
+    const hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const si = hdr.indexOf(STAMP);
+    if (si < 0) return;
+    const first = Math.max(2, rg.getRow()), last = rg.getRow() + rg.getNumRows() - 1;
+    if (last < first) return;
+    const c0 = rg.getColumn(), c1 = c0 + rg.getNumColumns() - 1;
+    if (c0 === si + 1 && c1 === si + 1) return;
+    const n = last - first + 1, now = new Date().toISOString(), vals = [];
+    for (let i = 0; i < n; i++) vals.push([now]);
+    sh.getRange(first, si + 1, n, 1).setNumberFormat('@').setValues(vals);
+  } catch (err) { /* không để lỗi chặn việc sửa tay */ }
+}
+
+function getKey_(create) {
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('APP_KEY');
+  if (!key && create) { key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); props.setProperty('APP_KEY', key); }
+  return key;
+}
+
+function showConnection() {
+  const key = getKey_(true);
+  const guess = ScriptApp.getService().getUrl() || '';
+  // Địa chỉ do Google trả về đôi khi không phải địa chỉ triển khai. Nên cho dán địa chỉ chuẩn từ Triển khai > Sao chép.
+  const html = HtmlService.createHtmlOutput(
+    '<div style="font:14px sans-serif">' +
+    '<p><b>Bước 1.</b> Trong Apps Script bấm Triển khai, Quản lý triển khai, Sao chép (URL ứng dụng web), rồi dán vào ô dưới.</p>' +
+    '<input id="u" style="width:100%;font:12px monospace;padding:6px;box-sizing:border-box" placeholder="https://script.google.com/macros/s/.../exec">' +
+    '<p id="m" style="color:#b00020;min-height:18px;margin:6px 0"></p>' +
+    '<p><b>Bước 2.</b> Chép mã kết nối này, dán vào ô "Mã kết nối" trong app Quản lý (Kế hoạch, Cài đặt). Giữ bí mật mã này.</p>' +
+    '<textarea id="c" rows="5" style="width:100%;font:12px monospace;box-sizing:border-box" readonly onfocus="this.select()"></textarea></div>' +
+    '<script>var K=' + JSON.stringify(key) + ';var G=' + JSON.stringify(guess) + ';' +
+    'function up(){var u=document.getElementById("u").value.trim();var ok=/^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/[^\\s#?]+\\/exec$/.test(u);' +
+    'document.getElementById("m").textContent=u&&!ok?"Địa chỉ phải bắt đầu bằng https://script.google.com/macros/s/ và kết thúc bằng /exec":"";' +
+    'document.getElementById("c").value=ok?u+"#"+K:"";}' +
+    'document.getElementById("u").addEventListener("input",up);document.getElementById("u").addEventListener("paste",function(){setTimeout(up,0)});</script>'
+  ).setWidth(520).setHeight(380);
+  SpreadsheetApp.getUi().showModalDialog(html, 'Mã kết nối kế hoạch');
+}
+
+function resetKey() { PropertiesService.getScriptProperties().deleteProperty('APP_KEY'); showConnection(); }
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Kế hoạch')
+    .addItem('Mã kết nối cho điện thoại', 'showConnection')
+    .addItem('Đổi khóa (thu hồi mã cũ)', 'resetKey')
+    .addToUi();
+}
