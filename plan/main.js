@@ -3,7 +3,6 @@ import { createStore } from './store.js';
 import { idbAdapter, memoryAdapter, requestPersist } from './db.js';
 import { today, esc } from './util.js';
 import { parse } from './router.js';
-import { fillToday } from './autofill.js';
 import * as sync from './sync.js';
 import { createSheet, toast, confirmBox, $ } from './ui/dom.js';
 import * as todayV from './ui/today.js';
@@ -84,16 +83,10 @@ function renderTab(t) {
   const y = window.scrollY; v.render(root, app); window.scrollTo(0, y);
 }
 
-function autoFillOnce() {
-  const T = today(); if (lsGet('ql.filled', '') === T) return;
-  try { const r = fillToday(store, T); if (r.cycleId) { lsSet('ql.filled', T); if (r.days.added) toast('Đã tự điền ' + r.days.added + ' việc hôm nay và các ngày tới trong tuần'); } } catch (e) { /* không chặn việc mở app */ }
-}
-
 function show(t) {
   if (!ready) { pendingTab = t; return; }
   curTab = VIEWS[t] ? t : 'hom';
   if (!detailRoute()) history.replaceState(null, '', location.pathname + location.search);
-  if (curTab === 'hom' && !app.state.date) autoFillOnce();
   renderTab(curTab);
 }
 const detailRoute = () => parse(location.hash).view === 'detail';

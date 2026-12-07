@@ -6,7 +6,7 @@
 //      chỉ Sheet đổi -> nhận về máy; chỉ máy đổi -> giữ, gửi lên Sheet; cả hai đổi -> bản sửa sau cùng thắng.
 //  - Xóa trong Sheet = điền cột "Xóa". Dòng bị xóa hẳn khỏi Sheet không bị coi là xóa: dòng được khôi phục ở lần gửi sau.
 //  - Dòng sai (thiếu tên, sai giờ, không tìm thấy mục cha...) không được nhận; dòng giữ nguyên trong Sheet kèm lý do ở cột "Ghi chú đồng bộ".
-import { GROUPS, KINDS, DIARY_MAX_TITLE, DIARY_MAX_BODY } from './schema.js';
+import { GROUPS, KINDS, DIARY_MAX_TITLE, DIARY_MAX_BODY, BLOCK_COLORS, BLOCK_NAME_MAX } from './schema.js';
 import { WD_SHORT, isDate, isTime, pad, dayNum, fromDayNum, sortBy } from './util.js';
 
 export const COL_ID = 'Mã', COL_DEL = 'Xóa', COL_STAMP = 'Sửa lúc', COL_NOTE = 'Ghi chú đồng bộ';
@@ -51,6 +51,13 @@ function stepsOf(v, old) {
 const slotsFmt = (a) => (a || []).map((i) => i + 1).join(' ');
 function slotsOf(v) { return [...new Set(norm(v).split(/[\s,;]+/).filter(Boolean).map((t) => { const x = Number(t); if (!Number.isInteger(x) || x < 1 || x > 10) bad('Vòng đã tô "' + t + '" không hợp lệ (số từ 1 đến 10)'); return x - 1; }))].sort((a, b) => a - b); }
 const yesFmt = (b) => (b ? 'Có' : '');
+// Màu của khối thời gian: Sheet ghi tên màu tiếng Việt (chọn từ danh sách), app chấp nhận cả mã tiếng Anh.
+export const COLOR_VI = { green: 'Xanh lá', blue: 'Xanh dương', orange: 'Cam', purple: 'Tím', pink: 'Hồng', teal: 'Xanh ngọc', gray: 'Xám', red: 'Đỏ' };
+function colorOf(v) {
+  const t = norm(v).toLowerCase(); if (!t) return 'blue';
+  const k = Object.keys(COLOR_VI).find((c) => c === t || COLOR_VI[c].toLowerCase() === t);
+  return k || bad('Màu "' + norm(v) + '" không có trong danh sách (' + Object.values(COLOR_VI).join(', ') + ')');
+}
 
 // ---------- nhãn tham chiếu (cột tên mục cha) ----------
 const L = {
@@ -198,6 +205,21 @@ export const TABLES = [
     remove: (st, id) => st.remove('diary', id)
   },
   {
+    // Khối thời gian: mỗi tuần một dòng riêng, nên sửa giờ riêng từng tuần được.
+    key: 'blocks', sheet: 'Khối thời gian', cols: [{ h: 'Chu kỳ' }, { h: 'Mã chu kỳ', id: true }, { h: 'Tuần' }, { h: 'Tên khối' }, { h: 'Màu' }, { h: 'Ngày' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Ghi chú' }],
+    list: (st) => st.blocks(), get: (st, id) => st.block(id),
+    cells: (b, st) => [L.cycle(st, b.cycleId), b.cycleId, b.week, b.name, COLOR_VI[b.color] || COLOR_VI.blue, daysFmt(b.days), b.start, b.end, b.note],
+    parse: (r, st, base) => {
+      const name = norm(r['Tên khối']); if (!name) bad('Thiếu tên khối'); if (name.length > BLOCK_NAME_MAX) bad('Tên khối dài quá ' + BLOCK_NAME_MAX + ' ký tự');
+      const days = daysOf(r['Ngày']); if (!days.length) bad('Chọn ít nhất một ngày (T2 T3 T4 T5 T6 T7 CN)');
+      const start = timeOf(r['Bắt đầu'], 'Bắt đầu'), end = timeOf(r['Kết thúc'], 'Kết thúc');
+      return { cycleId: resolve(st, 'cycle', r['Chu kỳ'], r['Mã chu kỳ'], base, 'chu kỳ'), week: intIn(r['Tuần'], 'Tuần', 1, 12), name, color: colorOf(r['Màu']), days, start, end, note: norm(r['Ghi chú']) };
+    },
+    check: (st, f, old) => { if (old && old.week !== f.week) bad('Không đổi được tuần của khối đã có (hãy thêm khối mới cho tuần khác)'); if (old && old.cycleId !== f.cycleId) bad('Không đổi được chu kỳ của khối đã có'); },
+    save: (st, f, id) => st.saveBlock(Object.assign({ id }, f)),
+    remove: (st, id) => st.remove('block', id)
+  },
+  {
     key: 'reviews', sheet: 'Review tuần', cols: [{ h: 'Chu kỳ' }, { h: 'Mã chu kỳ', id: true }, { h: 'Tuần' }, { h: 'Làm tốt' }, { h: 'Vướng mắc' }, { h: 'Điều chỉnh' }],
     list: (st) => st.cycles().flatMap((c) => st.reviews(c.id)), get: (st, id) => st.cycles().flatMap((c) => st.reviews(c.id)).find((x) => x.id === id) || null,
     cells: (r, st) => [L.cycle(st, r.cycleId), r.cycleId, r.week, r.good, r.block, r.adjust],
@@ -318,6 +340,7 @@ function sortFor(T, recs) {
     case 'notes': return sortBy(recs, 'id');
     case 'tasksDay': return sortBy(recs, 'date', 'start', 'createdAt');
     case 'tasksWeek': return sortBy(recs, 'cycleId', 'week', 'createdAt');
+    case 'blocks': return sortBy(recs, 'cycleId', 'week', 'start', 'name');
     default: return recs;
   }
 }

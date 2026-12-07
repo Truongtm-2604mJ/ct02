@@ -2,11 +2,14 @@
 import { esc, weekOf, weekDates, WD_SHORT, fmtDM, pct, weekStart } from '../util.js';
 import { GROUPS, WEEKS } from '../schema.js';
 import { weekScore, taskProgress } from '../score.js';
-import { fillWeek, carryOver } from '../autofill.js';
+import { carryOver } from '../autofill.js';
+import * as propose from './propose.js';
 import { route } from '../router.js';
-import { delegate, toast } from './dom.js';
-import { frame, scoreBox, bar, gcls } from './components.js';
+import { delegate, toast, alertBox } from './dom.js';
+import { frame, scoreBox, bar, gcls, scoreHelp } from './components.js';
 import * as forms from './forms.js';
+import * as blocks from './blocks.js';
+import { weekTimeline } from './timeline.js';
 
 function pick(app) {
   const cy = app.state.cycleId ? app.store.cycle(app.state.cycleId) : app.store.currentCycle();
@@ -36,13 +39,15 @@ export function render(root, app) {
     const list = tws.filter((t) => t.group === g);
     h += frame(g, list.length ? list.map((t) => {
       const p = taskProgress(store, 'taskWeek', t.id), steps = t.steps.length ? ' · bước ' + t.steps.filter((s) => s.done).length + '/' + t.steps.length : '';
-      return '<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b><span class="sub"><span>' + p.done + '/' + t.sessions + ' buổi xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.sessions ? Math.min(1, p.done / t.sessions) : 0, g) + '</a>';
+      return '<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b><span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>';
     }).join('') : '<div class="empty">Chưa có nhiệm vụ tuần.</div>');
   }
   const co = carryOver(store, cy.id, w);
-  if (co.length) h += '<div class="hl"><b>Từ tuần trước còn thiếu:</b><br>' + co.map((x) => esc(x.name) + ' (thiếu ' + x.missing + ' buổi)').join('<br>') + '<br><span class="muted">Muốn bù thì tăng số buổi của nhiệm vụ tuần này.</span></div>';
-  if (!cy.closed) h += '<div class="btnrow"><button type="button" class="act" data-act="gen">Tạo kế hoạch tuần từ nhiệm vụ 12 tuần</button><button type="button" class="alt" data-act="add">+ Thêm nhiệm vụ tuần</button></div>';
+  if (co.length) h += '<div class="hl"><b>Từ tuần trước còn thiếu:</b><br>' + co.map((x) => esc(x.name) + ' (thiếu ' + x.missing + ' ngày)').join('<br>') + '<br><span class="muted">Muốn bù thì tích thêm ngày làm cho nhiệm vụ tuần này.</span></div>';
+  if (!cy.closed) h += '<div class="btnrow"><button type="button" class="act" data-act="gen">Gợi ý kế hoạch tuần từ nhiệm vụ 12 tuần</button><button type="button" class="alt" data-act="add">+ Thêm nhiệm vụ tuần</button></div>';
   h += '</div>';
+  h += '<div class="paper"><h2>Sơ đồ tuần</h2>' + weekTimeline(store, cy, w, T) + '</div>';
+  h += blocks.list(store, cy, w);
   const rv = store.review(cy.id, w);
   h += '<div class="paper notes"><h2>Review tuần</h2><h3>Điều làm tốt</h3><textarea data-rv="good">' + esc(rv.good) + '</textarea><h3 style="margin-top:8px">Điều cản trở</h3><textarea data-rv="block">' + esc(rv.block) + '</textarea><h3 style="margin-top:8px">Chỉnh gì cho tuần sau</h3><textarea data-rv="adjust">' + esc(rv.adjust) + '</textarea>' + (cy.closed ? '' : '') + '</div></div>';
   root.innerHTML = h;
@@ -53,8 +58,11 @@ export function bind(root, app) {
   const move = (n) => { const { cy, w } = pick(app); app.state.cycleId = cy.id; app.state.week = Math.min(WEEKS, Math.max(1, w + n)); app.refresh(); };
   delegate(root, 'click', {
     prev: () => move(-1), next: () => move(1),
-    gen: () => { const { cy, w } = pick(app); const r = fillWeek(store, cy.id, w, app.todayYmd()); toast('Đã tạo ' + r.weekTasks + ' nhiệm vụ tuần và ' + r.days.added + ' việc ngày' + (r.days.conflicts.length ? '. ' + r.days.conflicts.length + ' việc trùng giờ.' : '')); app.refresh(); },
-    add: () => addWeekTask(app)
+    gen: () => { const { cy, w } = pick(app); propose.open(app, cy.id, w); },
+    add: () => addWeekTask(app),
+    open: (el) => { location.hash = route[el.dataset.level](el.dataset.id); },
+    ...blocks.handlers(app, () => pick(app)),
+    scoreinfo: (el) => { const { cy } = pick(app); alertBox(scoreHelp(el.dataset.g, cy.thresholds[el.dataset.g]), 'Cách tính điểm'); }
   });
   root.addEventListener('change', (e) => {
     const f = e.target.dataset && e.target.dataset.rv; if (!f) return;
@@ -79,11 +87,19 @@ export function openWeekForm(app, existing, cands, w) {
       onSubmit: async (v) => {
         const prev = existing ? new Map(existing.steps.map((s) => [s.text, s])) : new Map();
         const steps = String(v.steps || '').split('\n').map((x) => x.trim()).filter(Boolean).map((t) => ({ id: prev.get(t) ? prev.get(t).id : undefined, text: t, done: prev.get(t) ? prev.get(t).done : false }));
-        store.saveTaskWeek({ id: existing && existing.id, task12Id: v.task12Id, week: w, name: v.name, desc: v.desc, steps, sessions: +v.sessions, days: (v.days || []).map(Number), start: v.start, end: v.end });
+        store.saveTaskWeek({ id: existing && existing.id, task12Id: v.task12Id, week: w, name: v.name, desc: v.desc, steps, days: (v.days || []).map(Number), start: v.start, end: v.end });
         toast('Đã lưu nhiệm vụ tuần'); app.sheet.back(); app.refresh();
       }
     });
     const sel = form.elements.task12Id;
-    if (!existing && sel && sel.tagName === 'SELECT') sel.addEventListener('change', () => { const t = cands.find((x) => x.id === sel.value); if (!t) return; form.elements.name.value = t.name; form.elements.desc.value = t.desc; form.elements.sessions.value = t.sessions; form.elements.start.value = t.start; form.elements.end.value = t.end; form.querySelectorAll('[name=days]').forEach((cb) => { cb.checked = t.days.includes(+cb.value); cb.parentNode.querySelector('button').classList.toggle('on', cb.checked); }); form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); });
+    const parentOf = () => cands.find((x) => x.id === form.elements.task12Id.value);
+    const showParent = () => { const t = parentOf(), h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(t); if (t && !form.elements.name.value) form.elements.name.placeholder = 'vd ' + t.name; };
+    if (!existing && sel && sel.tagName === 'SELECT') sel.addEventListener('change', showParent);
+    form.querySelector('[data-act=inherit]').addEventListener('click', () => {
+      const t = parentOf(); if (!t) return;
+      form.elements.name.value = t.name; form.elements.desc.value = t.desc || ''; form.elements.start.value = t.start; form.elements.end.value = t.end;
+      form.querySelectorAll('[name=days]').forEach((cb) => { const on = t.days.includes(+cb.value) && !cb.disabled; cb.checked = on; cb.parentNode.querySelector('button').classList.toggle('on', on); });
+      form.elements.start.dispatchEvent(new Event('input', { bubbles: true }));
+    });
   }, 'form');
 }

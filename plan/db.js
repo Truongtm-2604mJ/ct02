@@ -17,7 +17,7 @@ export function idbAdapter(name = 'quanly-ke-hoach') {
   function open() {
     if (dbp) return dbp;
     dbp = new Promise((resolve, reject) => {
-      const rq = indexedDB.open(name, 2);   // bản 2: thêm kho 'diary' (nhật ký); onupgradeneeded chỉ tạo kho còn thiếu
+      const rq = indexedDB.open(name, 3);   // bản 2: thêm kho 'diary' (nhật ký); bản 3: thêm kho 'blocks' (khối thời gian); onupgradeneeded chỉ tạo kho còn thiếu
       rq.onupgradeneeded = () => { const db = rq.result; STORES.forEach((s) => { if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' }); }); };
       rq.onsuccess = () => resolve(rq.result);
       rq.onerror = () => reject(rq.error);

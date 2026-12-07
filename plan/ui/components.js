@@ -19,20 +19,31 @@ export function circles(d, interactive = true) {
 }
 
 /** Một dòng việc ngày kiểu sổ giấy: ô số khối, tên + giờ, nhãn đánh giá, hàng vòng tròn. */
-export function dayRow(d, name) {
-  return '<div class="prow"><button type="button" class="pbox" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '" aria-label="Số khối kế hoạch">' + d.slots + '</button>' +
-    '<div class="pname" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '"><b>' + esc(name) + '</b><span>' + esc(d.start) + '–' + esc(d.end) + '</span></div>' + evalChip(d) + circles(d) + '</div>';
+export function dayRow(d, name, clashNames) {
+  const clash = clashNames && clashNames.length ? '<span class="clash" title="Trùng giờ với: ' + esc(clashNames.join(', ')) + '">Trùng giờ với ' + esc(clashNames.join(', ')) + '</span>' : '';
+  return '<div class="prow' + (clash ? ' has-clash' : '') + '"><button type="button" class="pbox" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '" aria-label="Số khối kế hoạch">' + d.slots + '</button>' +
+    '<div class="pname" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '"><b>' + esc(name) + '</b><span>' + esc(d.start) + '–' + esc(d.end) + '</span>' + clash + '</div>' + evalChip(d) + circles(d) + '</div>';
 }
 
 export function statusText(st) {
-  return { dat: ['Đạt', 'ok'], khong_dat: ['Không đạt', 'no'], dang_dat: ['Đang đạt', 'ok'], dang_tut: ['Đang tụt', 'wip'] }[st] || ['', ''];
+  return { dat: ['Đã đạt mục tiêu', 'ok'], khong_dat: ['Chưa đạt mục tiêu', 'no'], dang_dat: ['Đang đạt mục tiêu', 'ok'], dang_tut: ['Đang chậm so với mục tiêu', 'wip'] }[st] || ['', ''];
 }
 
 /** Ô điểm cho một nhóm: "3/4 · 75%", trạng thái, và còn thiếu bao nhiêu việc. */
 export function scoreBox(group, s, status, need, th) {
   const [txt, cls] = statusText(status);
-  return '<div class="score ' + gcls(group) + '"><span>' + GROUPS[group] + '</span><b>' + (s.total ? s.done + '/' + s.total + ' · ' + pct(s.rate) : 'Chưa có việc') + '</b>' +
-    (s.total ? '<span class="st ' + cls + '">' + (txt || 'Ngưỡng ' + Math.round(th * 100) + '%') + (need > 0 && status !== 'dat' && status !== 'khong_dat' ? ' · còn ' + need + ' việc' : '') + '</span>' : '') + '</div>';
+  const goal = s.total ? Math.ceil(th * s.total - 1e-9) : 0;
+  return '<div class="score ' + gcls(group) + '"><span>' + GROUPS[group] + ' <button type="button" class="info" data-act="scoreinfo" data-g="' + group + '" aria-label="Giải thích cách tính điểm">ⓘ</button></span><b>' + (s.total ? s.done + '/' + s.total + ' việc xong · ' + pct(s.rate) : 'Chưa có việc') + '</b>' +
+    (s.total ? (txt ? '<span class="st ' + cls + '">' + txt + '</span>' : '') + '<span class="muted sm">Mục tiêu ' + Math.round(th * 100) + '% = ' + goal + '/' + s.total + ' việc' + (need > 0 && status !== 'dat' && status !== 'khong_dat' ? ' · cần hoàn thành thêm ' + need + ' việc' : '') + '</span>' : '') + '</div>';
+}
+
+/** Lời giải thích cách tính điểm, dùng cho nút ⓘ. */
+export function scoreHelp(group, th) {
+  return 'Điểm nhóm ' + GROUPS[group] + ' = số việc ngày được đánh giá đúng 100% chia cho số việc ngày đã lên kế hoạch.\n\n' +
+    'Chỉ đánh giá 100% mới tính là xong. 25%, 50%, 75% chưa tính.\n\n' +
+    'Mục tiêu của nhóm là ' + Math.round(th * 100) + '%. Ví dụ có 40 việc thì cần ' + Math.ceil(th * 40 - 1e-9) + ' việc xong.\n\n' +
+    '"Cần hoàn thành thêm N việc" là số việc còn phải đạt 100% để chạm mục tiêu, nếu bạn không thêm việc mới. Thêm việc mới sẽ làm mục tiêu tăng lên.\n\n' +
+    'Mỗi việc ngày có các vòng tròn: một vòng là một khối thời gian bạn đã dùng. Vòng tròn chỉ để theo dõi thời gian, không ảnh hưởng điểm.';
 }
 
 export function bar(rate, group) { return '<div class="bar2 ' + (group ? gcls(group) : '') + '"><i style="width:' + Math.round((rate || 0) * 100) + '%"></i></div>'; }

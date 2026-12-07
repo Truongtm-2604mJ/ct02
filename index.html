@@ -1112,6 +1112,7 @@ var HOME = localStorage.getItem('ct.home') || 'plan';
 document.addEventListener('DOMContentLoaded', function () { showTab(HOME === 'plan' ? 'hom' : 'nhap'); });
 if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 </script>
+<script type="module" src="plan/appearance.js"></script>
 <script type="module" src="plan/main.js"></script>
 </body>
 </html>

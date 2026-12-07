@@ -96,3 +96,47 @@
 .pl .dk-item.on { border-color:var(--acc); }
 .pl .dk-trash { cursor:default; }
 .pl .dk-snip { display:block; font-size:13px; color:var(--mut); margin:2px 0; white-space:normal; overflow-wrap:anywhere; }
+
+/* đợt 1: kế thừa, trùng giờ, chú thích điểm */
+.pl .clash { display:block; margin-top:2px; font-size:12px; font-weight:600; color:var(--bad); }
+.pl .prow.has-clash { background:rgba(200,50,50,.06); border-radius:8px; }
+.pl .info { border:0; background:transparent; color:var(--mut); font-size:15px; padding:0 4px; cursor:pointer; line-height:1; }
+.pl .muted.sm { display:block; font-size:11.5px; margin-top:2px; }
+.pl .inh { display:flex; gap:8px; align-items:center; justify-content:space-between; margin:0 0 10px; padding:8px 10px; border:1px dashed var(--line); border-radius:10px; background:rgba(0,0,0,.02); }
+.pl .inh .muted { font-size:12.5px; min-width:0; } .pl .inh button { flex:none; font-size:13px; padding:8px 10px; }
+.pl .pgrp { padding:8px 0; border-top:1px dotted var(--line); } .pl .pgrp:first-of-type { border-top:0; }
+.pl .pday { margin-left:26px; font-size:14px; color:var(--ink); }
+
+/* đợt 2: sơ đồ thời gian */
+.pl .tl { font-size:12px; margin:4px 0 6px; }
+.pl .tl-axis, .pl .tl-row { display:grid; grid-template-columns:96px 1fr; gap:6px; align-items:center; }
+.pl .tl-row { margin:4px 0; }
+.pl .tl-lab { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; line-height:1.15; }
+.pl .tl-lab small { display:block; font-weight:400; color:var(--mut); font-size:11px; }
+.pl .tl-track { position:relative; height:26px; background:rgba(0,0,0,.035); border-radius:6px; overflow:hidden; }
+.pl .tl-axis .tl-track { height:22px; background:transparent; overflow:visible; }
+.pl .tl-axis .tl-track > span { position:absolute; transform:translateX(-50%); color:var(--mut); font-size:11px; }
+.pl .tl-band { position:absolute; top:0; bottom:0; background:#e7e5df; opacity:.8; }
+.pl .tl-grid { position:absolute; top:0; bottom:0; width:1px; background:rgba(0,0,0,.08); }
+.pl .tl-now { position:absolute; top:0; bottom:0; width:2px; background:var(--bad); z-index:3; }
+.pl .tl-bar { position:absolute; top:3px; bottom:3px; border-radius:5px; color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; z-index:2; min-width:6px; }
+.pl .tl-bar.co { background:var(--co); } .pl .tl-bar.pe { background:var(--pe); }
+.pl .tl-bar.part { opacity:.75; } .pl .tl-bar.blk { opacity:.9; }
+.pl .tl-bar.clash { box-shadow:0 0 0 2px var(--bad); }
+.pl .tl-wk, .pl .tl-12 { display:grid; }
+.pl .tl-wk { grid-template-columns:repeat(7,1fr); } .pl .tl-12 { grid-template-columns:repeat(12,1fr); }
+.pl .tl-axis .tl-wk > span, .pl .tl-axis .tl-12 > span { position:static; transform:none; text-align:center; }
+.pl .tl-axis .tl-wk small { display:block; font-size:10px; color:var(--mut); }
+.pl .tl-today { color:var(--acc) !important; font-weight:700; }
+.pl .tl-cell { position:relative; border-left:1px solid rgba(0,0,0,.06); } .pl .tl-cell:first-child { border-left:0; }
+.pl .tl-cell .tl-bar { left:2px; right:2px; }
+.pl .tl-cell .tl-bar.wkc { top:4px; bottom:4px; }
+.pl .tl-now-col { background:rgba(80,60,170,.08); }
+.pl .tl-wk .tl-bar b { font-weight:600; }
+.pl .tl-legend { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11.5px; color:var(--mut); margin:4px 0; }
+.pl .tl-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+.pl .blkrow { display:flex; gap:8px; align-items:center; padding:6px 0; border-top:1px dotted var(--line); cursor:pointer; }
+.pl .blkrow:first-of-type { border-top:0; } .pl .blkrow i { width:12px; height:12px; border-radius:4px; flex:none; }
+.pl .blkrow b { display:block; line-height:1.2; } .pl .blkrow span { font-size:12px; color:var(--mut); }
+.pl .swatches { display:flex; flex-wrap:wrap; gap:8px; } .pl .swatches button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; padding:0; } .pl .swatches button.on { border-color:var(--ink); }
+.pl .sugg { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .pl .sugg button { font-size:12.5px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); }

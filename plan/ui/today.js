@@ -2,12 +2,14 @@
 import { esc, weekOf, addDays, today as todayFn, diffDays, weekday } from '../util.js';
 import { GROUPS, WEEKS } from '../schema.js';
 import { dayScore, weekScore } from '../score.js';
-import { fillToday } from '../autofill.js';
+import { pendingCount } from '../autofill.js';
+import * as propose from './propose.js';
 import { backupDue } from '../backup.js';
 import { route } from '../router.js';
-import { delegate, toast } from './dom.js';
-import { dayRow, frame, scoreBox, dateLabel } from './components.js';
+import { delegate, toast, alertBox } from './dom.js';
+import { dayRow, frame, scoreBox, dateLabel, scoreHelp } from './components.js';
 import * as forms from './forms.js';
+import { dayTimeline } from './timeline.js';
 
 export function render(root, app) {
   const { store } = app, T = app.todayYmd(), date = app.state.date || T;
@@ -25,20 +27,22 @@ export function render(root, app) {
   const w = weekOf(cy.start, date), inCycle = w >= 1 && w <= WEEKS;
   const days = store.tasksDay({ date }), sc = dayScore(days, date);
   const wk = inCycle && w <= WEEKS ? weekScore(cy, store.tasksDay({ cycleId: cy.id }), w, T) : null;
+  if (inCycle && !cy.closed && date === T) { const pc = pendingCount(store, T); if (pc) html += '<div class="banner"><span>Có ' + pc + ' mục gợi ý từ kế hoạch tuần, chưa tạo.</span><button type="button" class="alt" data-act="fill">Xem và chọn</button></div>'; }
   html += '<div class="scores">' + ['company', 'personal'].map((g) => scoreBox(g, sc[g], null, 0, cy.thresholds[g])).join('') + '</div>';
-  if (wk) html += '<div class="muted" style="margin:-4px 0 10px">Cả tuần: ' + ['company', 'personal'].map((g) => GROUPS[g] + ' ' + wk.score[g].done + '/' + wk.score[g].total + (wk.score[g].total ? ' (cần ' + Math.round(cy.thresholds[g] * 100) + '%)' : '')).join(' · ') + ' · <a href="' + route.week(cy.id, w) + '">Xem tuần</a></div>';
+  if (wk) html += '<div class="muted" style="margin:-4px 0 10px">Cả tuần: ' + ['company', 'personal'].map((g) => GROUPS[g] + ' ' + wk.score[g].done + '/' + wk.score[g].total + (wk.score[g].total ? ' (mục tiêu ' + Math.round(cy.thresholds[g] * 100) + '%)' : '')).join(' · ') + ' · <a href="' + route.week(cy.id, w) + '">Xem tuần</a></div>';
   html += '<div class="paper"><div class="gratitude"><label>Biết ơn:</label><input type="text" data-note="gratitude" value="' + esc(note.gratitude) + '" placeholder="Hôm nay mình biết ơn…"></div>';
   const names = new Map(store.tasksWeek({ cycleId: cy.id }).map((x) => [x.id, x.name]));
   if (!inCycle) html += '<div class="hl">Ngày này nằm ngoài chu kỳ "' + esc(cy.name) + '". Bạn vẫn ghi chú được, nhưng chưa thêm việc.</div>';
   for (const g of ['company', 'personal']) {
     const list = days.filter((d) => d.group === g);
-    html += frame(g, (list.length ? list.map((d) => dayRow(d, names.get(d.taskWeekId) || 'Việc')).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
+    html += frame(g, (list.length ? list.map((d) => dayRow(d, names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => names.get(x.taskWeekId) || 'Việc khác'))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
   }
+  if (inCycle) { const d = new Date(); html += '<div class="paper"><h2>Sơ đồ ngày</h2>' + dayTimeline(store, date, st, date === T ? d.getHours() * 60 + d.getMinutes() : null) + '</div>'; }
   const free = note.freeFrom || st.defaultFreeFrom;
   html += '<div class="notes"><h3>Ghi chú</h3><textarea data-note="notes" placeholder="Ý tưởng, vướng mắc, việc cần nhớ…">' + esc(note.notes) + '</textarea>' +
     '<div class="two" style="margin-top:10px"><div><h3>Tối rảnh từ</h3><select data-note="freeFrom">' + ['20:00', '21:00', '22:00', '23:00'].map((t) => '<option' + (free === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div><div></div></div>' +
     '<h3 style="margin-top:10px">Một câu về hôm nay</h3><input type="text" data-note="oneSentence" value="' + esc(note.oneSentence) + '" placeholder="Hôm nay mình…"></div></div>';
-  if (inCycle && w <= WEEKS && !cy.closed) html += '<div class="btnrow"><button type="button" class="alt" data-act="fill">Tự điền từ kế hoạch tuần</button></div>';
+  if (inCycle && w <= WEEKS && !cy.closed) html += '<div class="btnrow"><button type="button" class="alt" data-act="fill">Gợi ý từ kế hoạch tuần</button></div>';
   root.innerHTML = html + '</div>';
 }
 const weekLabel = (cy, date) => { const w = weekOf(cy.start, date); return w < 1 ? 'Trước chu kỳ' : w > WEEKS ? 'Sau chu kỳ' : 'Tuần ' + w + '/' + WEEKS; };
@@ -52,7 +56,8 @@ export function bind(root, app) {
     backup: () => app.openSettings(),
     open: (el) => { location.hash = route[el.dataset.level](el.dataset.id); },
     slot: (el) => { store.setSlot(el.dataset.id, +el.dataset.i); app.refresh(); },
-    fill: () => { const r = fillToday(store, app.todayYmd()); toast(r.days.added + r.weekTasks ? 'Đã điền ' + r.days.added + ' việc, ' + r.weekTasks + ' nhiệm vụ tuần' + (r.days.conflicts.length ? '. Có ' + r.days.conflicts.length + ' việc trùng giờ, chưa điền.' : '') : r.days.conflicts.length ? 'Có ' + r.days.conflicts.length + ' việc trùng giờ, chưa điền.' : 'Không có gì cần điền thêm.'); app.refresh(); },
+    fill: () => { const cy = store.currentCycle(); if (!cy) return; propose.open(app, cy.id, weekOf(cy.start, app.state.date || app.todayYmd())); },
+    scoreinfo: (el) => { const cy = store.currentCycle(); alertBox(scoreHelp(el.dataset.g, cy ? cy.thresholds[el.dataset.g] : 0.85), 'Cách tính điểm'); },
     add: (el) => addDaily(app, el.dataset.g)
   });
   root.addEventListener('change', (e) => {
@@ -72,6 +77,9 @@ function addDaily(app, group) {
       onSubmit: async (v) => { store.saveTaskDay({ taskWeekId: v.taskWeekId, date: v.date, start: v.start, end: v.end }); app.sheet.close(true); app.refresh(); toast('Đã thêm việc'); },
       onChange: (f, v) => { /* giữ giờ do người dùng sửa */ }
     });
-    const sel = form.elements.taskWeekId; if (sel && sel.tagName === 'SELECT') sel.addEventListener('change', () => { const t = wts.find((x) => x.id === sel.value); if (t) { form.elements.start.value = t.start; form.elements.end.value = t.end; form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); } });
+    const sel = form.elements.taskWeekId, parentOf = () => wts.find((x) => x.id === sel.value);
+    const showParent = () => { const h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(parentOf()); };
+    if (sel && sel.tagName === 'SELECT') sel.addEventListener('change', showParent);
+    form.querySelector('[data-act=inherit]').addEventListener('click', () => { const t = parentOf(); if (!t) return; form.elements.start.value = t.start; form.elements.end.value = t.end; form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); });
   }, 'form');
 }

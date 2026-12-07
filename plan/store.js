@@ -1,7 +1,7 @@
 // Kho dữ liệu: giữ toàn bộ bản ghi trong bộ nhớ, ghi xuống adapter (IndexedDB) ngay khi đổi.
 // Mọi quy tắc nghiệp vụ nằm ở đây: 4 cấp Mục tiêu 12 tuần > Nhiệm vụ 12 tuần > Nhiệm vụ tuần > Việc ngày.
-import { STORES, GROUPS, KINDS, PERCENTS, WEEKS, MAX_SLOTS, DEFAULT_SETTINGS, DEFAULT_LIFE, DIARY_MAX_TITLE, DIARY_MAX_BODY, FORMAT, fail } from './schema.js';
-import { uid, isDate, isMonday, weekday, weekOf, weekStart, addDays, isTime, toMin, slotCount, clamp, sortBy } from './util.js';
+import { STORES, GROUPS, KINDS, PERCENTS, WEEKS, MAX_SLOTS, BLOCK_COLORS, BLOCK_NAME_MAX, DEFAULT_SETTINGS, DEFAULT_LIFE, DIARY_MAX_TITLE, DIARY_MAX_BODY, FORMAT, fail } from './schema.js';
+import { uid, isDate, isMonday, weekday, weekOf, weekStart, addDays, isTime, toMin, slotCount, clamp, sortBy, overlap } from './util.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const str = (v, max = 2000) => String(v == null ? '' : v).trim().slice(0, max);
@@ -72,10 +72,15 @@ export function createStore(adapter, opts = {}) {
       return sortBy(all('tasksDay').filter((d) => (!f.date || d.date === f.date) && (!dates || dates.has(d.date)) && (!f.taskWeekId || d.taskWeekId === f.taskWeekId) && (!f.cycleId || d.cycleId === f.cycleId) && (!f.group || d.group === f.group)), 'date', 'start', 'createdAt').map(clone);
     },
     taskDay(id) { const d = T.tasksDay.get(id); return d ? clone(d) : null; },
+    /** Các việc ngày khác cùng nhóm, cùng ngày mà khung giờ chồng lên việc này (để báo trùng giờ). */
+    clashes(id) { const d = T.tasksDay.get(id); return d ? all('tasksDay').filter((x) => x.id !== id && x.date === d.date && x.group === d.group && overlap(d.start, d.end, x.start, x.end)).map(clone) : []; },
     note(date) { return clone(T.notes.get(date) || { id: date, gratitude: '', notes: '', oneSentence: '', freeFrom: '' }); },
     review(cycleId, week) { return clone(T.reviews.get(cycleId + ':' + week) || { id: cycleId + ':' + week, cycleId, week, good: '', block: '', adjust: '' }); },
     reviews(cycleId) { return all('reviews').filter((r) => r.cycleId === cycleId).map(clone); },
     allNotes() { return all('notes').map(clone); },
+    /** Khối thời gian của một chu kỳ (lọc theo tuần nếu cho), xếp theo giờ bắt đầu. */
+    blocks(f = {}) { return sortBy(all('blocks').filter((b) => (!f.cycleId || b.cycleId === f.cycleId) && (!f.week || b.week === f.week)), 'week', 'start', 'name').map(clone); },
+    block(id) { const b = T.blocks.get(id); return b ? clone(b) : null; },
     /** Nhật ký: mỗi ngày một bài, mã là ngày YYYY-MM-DD. Ngày chưa viết trả về bài trống (chưa lưu). */
     diary(date) { return clone(T.diary.get(date) || { id: date, title: '', body: '' }); },
     hasDiary(date) { return DIARY_ID.test(date) && T.diary.has(date); },
@@ -189,9 +194,7 @@ export function createStore(adapter, opts = {}) {
     if (!intIn(fromWeek, 1, WEEKS) || !intIn(toWeek, 1, WEEKS) || fromWeek > toWeek) fail('bad_weeks', 'Khoảng tuần không hợp lệ (từ 1 đến ' + WEEKS + ').');
     const days = dayList(t.days); if (!days.length) fail('no_days', 'Chọn ít nhất một ngày trong tuần.');
     checkTimes(goal.group, days, t.start, t.end, 'Nhiệm vụ "' + name + '"');
-    const sessions = t.kind === 'habit' ? days.length : +t.sessions || 1;
-    if (!intIn(sessions, 1, 7)) fail('bad_sessions', 'Số buổi mỗi tuần phải từ 1 đến 7.');
-    if (t.kind === 'weekly' && sessions > days.length) fail('sessions_days', 'Số buổi mỗi tuần không được lớn hơn số ngày đã chọn.');
+    const sessions = days.length;   // số ngày làm trong tuần = số ngày đã chọn (chọn ngày là chính, không còn ô "số buổi" riêng)
     const rec = Object.assign({ id: mk('n12', t.id, 'tasks12'), active: true }, old || {}, { goalId: goal.id, cycleId: goal.cycleId, group: goal.group, kind: t.kind, name, desc: str(t.desc, 4000), fromWeek, toWeek, days, sessions, start: t.start, end: t.end, active: t.active !== false });
     const saved = put('tasks12', rec, true);
     if (old && old.goalId !== goal.id) { // đổi mục tiêu: kéo theo các cấp dưới
@@ -212,9 +215,7 @@ export function createStore(adapter, opts = {}) {
     const name = str(w.name, 200); if (!name) fail('no_name', 'Nhập tên nhiệm vụ tuần.');
     const days = dayList(w.days); if (!days.length) fail('no_days', 'Chọn ít nhất một ngày trong tuần.');
     checkTimes(parent.group, days, w.start, w.end, 'Nhiệm vụ tuần "' + name + '"');
-    const sessions = +w.sessions || 1;
-    if (!intIn(sessions, 1, 7)) fail('bad_sessions', 'Số buổi mỗi tuần phải từ 1 đến 7.');
-    if (sessions > days.length) fail('sessions_days', 'Số buổi mỗi tuần không được lớn hơn số ngày đã chọn.');
+    const sessions = days.length;   // như nhiệm vụ 12 tuần: số ngày làm trong tuần = số ngày đã chọn
     const steps = (w.steps || []).map((s) => ({ id: s.id || uid('st'), text: str(s.text, 300), done: !!s.done })).filter((s) => s.text);
     const rec = Object.assign({ id: mk('nw', w.id, 'tasksWeek'), auto: false }, old || {}, { task12Id: parent.id, goalId: parent.goalId, cycleId: parent.cycleId, group: parent.group, week, name, desc: str(w.desc, 4000), steps, sessions, days, start: w.start, end: w.end });
     return put('tasksWeek', rec);
@@ -249,6 +250,39 @@ export function createStore(adapter, opts = {}) {
   S.toggleStep = function (taskWeekId, stepId, done) {
     const w = must('tasksWeek', taskWeekId, 'Không tìm thấy nhiệm vụ tuần.'); const s = w.steps.find((x) => x.id === stepId); if (!s) return null;
     s.done = done === undefined ? !s.done : !!done; return put('tasksWeek', w);
+  };
+
+  // ---------- ghi: khối thời gian (tự đặt tên, linh hoạt theo từng tuần) ----------
+  /** Lưu một khối cho MỘT tuần. Muốn áp cho nhiều tuần thì gọi cho từng tuần (xem addBlockWeeks). */
+  S.saveBlock = function (b) {
+    const old = b.id ? T.blocks.get(b.id) : null;
+    if (old) b = Object.assign({}, old, b);   // sửa một phần: trường không gửi thì giữ nguyên
+    const cy = openCycle(old ? old.cycleId : b.cycleId);
+    const week = old ? old.week : +b.week;
+    if (!intIn(week, 1, WEEKS)) fail('bad_week', 'Tuần không hợp lệ.');
+    const name = str(b.name, BLOCK_NAME_MAX); if (!name) fail('no_name', 'Nhập tên khối thời gian.');
+    const days = dayList(b.days); if (!days.length) fail('no_days', 'Chọn ít nhất một ngày trong tuần.');
+    if (!isTime(b.start) || !isTime(b.end)) fail('bad_time', 'Giờ bắt đầu và kết thúc của khối không hợp lệ.');
+    if (!(toMin(b.end) > toMin(b.start))) fail('bad_time', 'Giờ kết thúc phải sau giờ bắt đầu.');
+    const color = BLOCK_COLORS[b.color] ? b.color : (old && old.color) || 'blue';
+    const rec = Object.assign({ id: mk('kh', b.id, 'blocks') }, old || {}, { cycleId: cy.id, week, name, color, days, start: b.start, end: b.end, note: str(b.note, 500) });
+    return put('blocks', rec);
+  };
+  /** Thêm cùng một khối cho các tuần từ fromWeek đến toWeek (mỗi tuần là một bản ghi riêng, sửa riêng được). */
+  S.addBlockWeeks = function (b, fromWeek, toWeek) {
+    const a = +fromWeek, z = +toWeek;
+    if (!intIn(a, 1, WEEKS) || !intIn(z, 1, WEEKS) || a > z) fail('bad_weeks', 'Khoảng tuần không hợp lệ (từ 1 đến ' + WEEKS + ').');
+    const out = []; for (let w = a; w <= z; w++) out.push(S.saveBlock(Object.assign({}, b, { id: undefined, week: w })));
+    return out;
+  };
+  /** Sao chép các khối của tuần trước sang tuần này (bỏ qua khối giống hệt đã có). Trả về số khối mới. */
+  S.copyBlocksFromPrevWeek = function (cycleId, week) {
+    openCycle(cycleId);
+    if (!intIn(week, 2, WEEKS)) fail('bad_week', 'Tuần 1 không có tuần trước để sao chép.');
+    const same = (x, y) => x.name === y.name && x.start === y.start && x.end === y.end && x.days.join() === y.days.join();
+    const have = S.blocks({ cycleId, week }); let n = 0;
+    for (const b of S.blocks({ cycleId, week: week - 1 })) { if (have.some((h) => same(h, b))) continue; S.saveBlock({ cycleId, week, name: b.name, color: b.color, days: b.days, start: b.start, end: b.end, note: b.note }); n++; }
+    return n;
   };
 
   // ---------- ghi: ghi chú ngày, review ----------
@@ -312,13 +346,14 @@ export function createStore(adapter, opts = {}) {
     const delDays = (f) => days.filter(f).forEach((d) => del('tasksDay', d.id));
     const delWeeks = (f) => weeks.filter(f).forEach((w) => { delDays((d) => d.taskWeekId === w.id); del('tasksWeek', w.id); });
     const delT12 = (f) => t12.filter(f).forEach((t) => { delWeeks((w) => w.task12Id === t.id); del('tasks12', t.id); });
-    if (kind === 'cycle') { must('cycles', id, 'Không tìm thấy chu kỳ.'); delT12((t) => t.cycleId === id); all('goals').filter((g) => g.cycleId === id).forEach((g) => del('goals', g.id)); all('reviews').filter((r) => r.cycleId === id).forEach((r) => del('reviews', r.id)); del('cycles', id); }
+    if (kind === 'cycle') { must('cycles', id, 'Không tìm thấy chu kỳ.'); delT12((t) => t.cycleId === id); all('goals').filter((g) => g.cycleId === id).forEach((g) => del('goals', g.id)); all('reviews').filter((r) => r.cycleId === id).forEach((r) => del('reviews', r.id)); all('blocks').filter((b) => b.cycleId === id).forEach((b) => del('blocks', b.id)); del('cycles', id); }
     else if (kind === 'goal') { const g = must('goals', id, 'Không tìm thấy mục tiêu.'); openCycle(g.cycleId); delT12((t) => t.goalId === id); del('goals', id); }
     else if (kind === 'task12') { const t = must('tasks12', id, 'Không tìm thấy nhiệm vụ.'); openCycle(t.cycleId); delWeeks((w) => w.task12Id === id); del('tasks12', id); }
     else if (kind === 'taskWeek') { const w = must('tasksWeek', id, 'Không tìm thấy nhiệm vụ tuần.'); openCycle(w.cycleId); delDays((d) => d.taskWeekId === id); del('tasksWeek', id); }
     else if (kind === 'taskDay') { const d = must('tasksDay', id, 'Không tìm thấy việc ngày.'); openCycle(d.cycleId); del('tasksDay', id); }
     else if (kind === 'note') { must('notes', id, 'Không tìm thấy ghi chú.'); del('notes', id); }
     else if (kind === 'diary') { must('diary', id, 'Không tìm thấy bài nhật ký.'); S.trashDiaryEntry(id); }   // xóa bài luôn là chuyển vào thùng rác
+    else if (kind === 'block') { const b = must('blocks', id, 'Không tìm thấy khối thời gian.'); openCycle(b.cycleId); del('blocks', id); }
     else if (kind === 'review') { const r = must('reviews', id, 'Không tìm thấy review.'); openCycle(r.cycleId); del('reviews', id); }
     else fail('bad_kind', 'Loại dữ liệu không đúng.');
     emit('remove');

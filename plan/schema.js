@@ -5,7 +5,11 @@ export const GROUPS = { company: 'Công ty', personal: 'Cá nhân' };
 export const GROUP_KEYS = Object.keys(GROUPS);
 export const PERCENTS = [0, 25, 50, 75, 100];
 export const KINDS = { habit: 'Thói quen hằng ngày', weekly: 'Theo tuần' };
-export const STORES = ['cycles', 'goals', 'tasks12', 'tasksWeek', 'tasksDay', 'notes', 'reviews', 'diary', 'meta'];
+export const STORES = ['cycles', 'goals', 'tasks12', 'tasksWeek', 'tasksDay', 'notes', 'reviews', 'diary', 'blocks', 'meta'];
+// Khối thời gian tự đặt tên (theo từng tuần). Tên gợi ý lấy từ 12 Week Year; người dùng tự đặt tên khác tùy ý.
+export const BLOCK_COLORS = { green: '#2f7d57', blue: '#2b6cb0', orange: '#c26a1b', purple: '#7b4ab5', pink: '#c0457a', teal: '#1f8a8a', gray: '#6b7280', red: '#b83a3a' };
+export const BLOCK_SUGGEST = [['Strategic', 'Khối liền mạch cho việc quan trọng nhất của kế hoạch'], ['Buffer', 'Khối cho email, tin nhắn, việc vặt phát sinh'], ['Breakout', 'Thời gian cá nhân, nghỉ ngơi, nạp lại năng lượng']];
+export const BLOCK_NAME_MAX = 60;
 export const DIARY_MAX_TITLE = 120, DIARY_MAX_BODY = 10000;   // một bài nhật ký mỗi ngày
 export const FORMAT = 'quan-ly-ke-hoach/1';
 

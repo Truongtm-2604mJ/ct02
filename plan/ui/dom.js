@@ -29,6 +29,16 @@ export function confirmBox(message, okLabel = 'Đồng ý', danger = false) {
   });
 }
 
+/** Hộp thông tin chỉ có nút Đóng. */
+export function alertBox(message, title = '') {
+  return new Promise((resolve) => {
+    const m = document.createElement('div'); m.className = 'plmodal pl';
+    m.innerHTML = '<div class="box">' + (title ? '<h3 style="margin:0 0 8px">' + esc(title) + '</h3>' : '') + '<p style="margin:0 0 14px;white-space:pre-line">' + esc(message) + '</p><div class="btnrow"><button type="button" class="act" data-v="1">Đã hiểu</button></div></div>';
+    m.addEventListener('click', (e) => { if (e.target.closest('[data-v]') || e.target === m) { m.remove(); resolve(); } });
+    document.body.appendChild(m);
+  });
+}
+
 /** Lớp phủ toàn màn hình có ngăn xếp: chi tiết -> biểu mẫu. */
 export function createSheet(onClose) {
   const el = document.createElement('div'); el.className = 'plsheet pl hide';
