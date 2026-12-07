@@ -37,7 +37,7 @@ function colFormats_(sh, headers, nRows) {
 }
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
-function tz_() { return ss_().getSpreadsheetTimeZone(); }
+function tz_() { return ss_().getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Asia/Bangkok'; }   // Sheet nhập từ file Excel có thể chưa đặt múi giờ
 
 // ---------- đọc ----------
 // Ô ngày giờ -> chữ: ngày "yyyy-MM-dd", giờ "HH:mm". Số giữ nguyên. Ô logic -> "Có" hoặc rỗng.
