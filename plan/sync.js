@@ -148,7 +148,7 @@ const sameTables = (a, b) => {
 };
 /** Dấu vân tay chữ (cùng thuật toán với Plan.gs): để biết bản sao lưu trên Sheet đã khớp chưa mà khỏi gửi lại cả bản. */
 export const textHash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + ':' + s.length; };
-const SCRIPT_LITE = '2026-12-07-nhe';   // script từ bản này: có hành động digest, nhận gói nén, giữ bản sao lưu cũ khi app không gửi
+const SCRIPT_LITE = '2026-12-08';   // script từ bản này: có hành động digest, nhận gói nén, giữ bản sao lưu cũ khi app không gửi
 const SCRIPT_SLIM = '2026-12-07';   // script từ bản này trở đi nhận gói gửi rút gọn (không kèm bản sao lưu khi không đổi)
 export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn, opts) {
   opts = opts || {};
