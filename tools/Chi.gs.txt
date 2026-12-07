@@ -37,7 +37,8 @@ function colFormats_(sh, headers, nRows) {
 }
 
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
-function tz_() { return ss_().getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'Asia/Bangkok'; }   // Sheet nhập từ file Excel có thể chưa đặt múi giờ
+// Sheet nhập từ file Excel có thể chưa đặt múi giờ: đặt theo múi giờ của script (Asia/Bangkok) một lần.
+function tz_() { const ss = ss_(); let z = ss.getSpreadsheetTimeZone(); if (!z) { z = Session.getScriptTimeZone() || 'Asia/Bangkok'; try { ss.setSpreadsheetTimeZone(z); } catch (e) { /* bỏ qua */ } } return z; }
 
 // ---------- đọc ----------
 // Ô ngày giờ -> chữ: ngày "yyyy-MM-dd", giờ "HH:mm". Số giữ nguyên. Ô logic -> "Có" hoặc rỗng.
