@@ -74,7 +74,7 @@ function openDialog() {
     const b = document.createElement('div'); b.className = 'lkb';
     b.innerHTML = '<h2>Giao diện</h2><h3>Ngôn ngữ</h3><div class="row"><button type="button" data-l="vi" class="' + (L === 'vi' ? 'on' : '') + '" data-notr>Tiếng Việt</button><button type="button" data-l="en" class="' + (L === 'en' ? 'on' : '') + '" data-notr>English</button></div><div class="hint">Đổi ngôn ngữ sẽ tải lại app. Dữ liệu của bạn không bị ảnh hưởng. Tên mục tiêu, nhiệm vụ và ghi chú bạn tự nhập được giữ nguyên.</div>' +
       '<h3>Màu nền</h3><div class="row">' + PRESETS.map((p) => '<button type="button" class="sw ' + (w === p[1] ? 'on' : '') + '" data-c="' + p[1] + '" style="background:' + p[1] + '" aria-label="' + p[0] + '"></button>').join('') + '</div>' +
-      '<h3>Ảnh nền từ điện thoại</h3>' + (img ? '<div class="prev" style="background-image:url(' + img + ')"></div>' : '') + '<div class="row"><button type="button" data-pick>' + (img ? 'Chọn ảnh khác' : 'Chọn ảnh') + '</button>' + (w === 'image' ? '<button type="button" data-noimg>Bỏ ảnh nền</button>' : (img ? '<button type="button" data-useimg>Dùng ảnh đã chọn</button>' : '')) + '</div><input type="file" accept="image/*" hidden data-file>' +
+      '<h3>Ảnh nền từ điện thoại</h3>' + (img ? '<div class="prev" style="background-image:url(' + img + ')"></div>' : '') + '<div class="row"><button type="button" data-pick>' + (img ? 'Chọn ảnh khác' : 'Chọn ảnh') + '</button>' + (w === 'image' ? '<button type="button" data-noimg>Bỏ ảnh nền</button>' : (img ? '<button type="button" data-useimg>Dùng ảnh đã chọn</button>' : '')) + (img ? '<button type="button" data-delimg>Xóa ảnh khỏi máy</button>' : '') + '</div><input type="file" accept="image/*" hidden data-file>' +
       (w === 'image' ? '<h3>Độ phủ làm mờ ảnh</h3><input type="range" min="0" max="90" value="' + (+get(LS.ov, 55)) + '" data-ov><div class="hint">Kéo lên để ảnh nhạt hơn, chữ dễ đọc hơn.</div>' : '') +
       '<div class="err" role="alert"></div><div class="hint">Ảnh nền và ngôn ngữ chỉ lưu trong điện thoại này, không đồng bộ lên Google Sheet.</div><div class="row" style="margin-top:12px"><button type="button" data-close>Đóng</button></div>';
     m.appendChild(b); if (lang() === 'en') walk(b);
@@ -84,6 +84,7 @@ function openDialog() {
       else if (t.dataset.c) { set(LS.wall, t.dataset.c === PRESETS[0][1] ? '' : t.dataset.c); applyWall(); draw(); }
       else if (t.hasAttribute('data-pick')) b.querySelector('[data-file]').click();
       else if (t.hasAttribute('data-noimg')) { set(LS.wall, ''); applyWall(); draw(); }
+      else if (t.hasAttribute('data-delimg')) { set(LS.img, null); if (get(LS.wall, '') === 'image') set(LS.wall, ''); applyWall(); draw(); }
       else if (t.hasAttribute('data-useimg')) { set(LS.wall, 'image'); applyWall(); draw(); }
       else if (t.hasAttribute('data-close')) m.remove();
     });

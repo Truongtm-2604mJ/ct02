@@ -28,6 +28,7 @@ export function render(root, app) {
   const days = store.tasksDay({ date }), sc = dayScore(days, date);
   const wk = inCycle && w <= WEEKS ? weekScore(cy, store.tasksDay({ cycleId: cy.id }), w, T) : null;
   if (inCycle && !cy.closed && date === T) { const pc = pendingCount(store, T); if (pc) html += '<div class="banner"><span>Có ' + pc + ' mục gợi ý từ kế hoạch tuần, chưa tạo.</span><button type="button" class="alt" data-act="fill">Xem và chọn</button></div>'; }
+  if (inCycle) { const d = new Date(); html += '<div class="paper"><h2>Sơ đồ ngày</h2>' + dayTimeline(store, date, st, date === T ? d.getHours() * 60 + d.getMinutes() : null) + '</div>'; }
   html += '<div class="scores">' + ['company', 'personal'].map((g) => scoreBox(g, sc[g], null, 0, cy.thresholds[g])).join('') + '</div>';
   if (wk) html += '<div class="muted" style="margin:-4px 0 10px">Cả tuần: ' + ['company', 'personal'].map((g) => GROUPS[g] + ' ' + wk.score[g].done + '/' + wk.score[g].total + (wk.score[g].total ? ' (mục tiêu ' + Math.round(cy.thresholds[g] * 100) + '%)' : '')).join(' · ') + ' · <a href="' + route.week(cy.id, w) + '">Xem tuần</a></div>';
   html += '<div class="paper"><div class="gratitude"><label>Biết ơn:</label><input type="text" data-note="gratitude" value="' + esc(note.gratitude) + '" placeholder="Hôm nay mình biết ơn…"></div>';
@@ -37,7 +38,6 @@ export function render(root, app) {
     const list = days.filter((d) => d.group === g);
     html += frame(g, (list.length ? list.map((d) => dayRow(d, names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => names.get(x.taskWeekId) || 'Việc khác'))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
   }
-  if (inCycle) { const d = new Date(); html += '<div class="paper"><h2>Sơ đồ ngày</h2>' + dayTimeline(store, date, st, date === T ? d.getHours() * 60 + d.getMinutes() : null) + '</div>'; }
   const free = note.freeFrom || st.defaultFreeFrom;
   html += '<div class="notes"><h3>Ghi chú</h3><textarea data-note="notes" placeholder="Ý tưởng, vướng mắc, việc cần nhớ…">' + esc(note.notes) + '</textarea>' +
     '<div class="two" style="margin-top:10px"><div><h3>Tối rảnh từ</h3><select data-note="freeFrom">' + ['20:00', '21:00', '22:00', '23:00'].map((t) => '<option' + (free === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div><div></div></div>' +

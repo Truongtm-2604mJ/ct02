@@ -25,6 +25,7 @@ export function render(root, app) {
   const sc = weekScore(cy, store.tasksDay({ cycleId: cy.id }), w, T), dates = sc.dates;
   const tws = store.tasksWeek({ cycleId: cy.id, week: w });
   let h = '<div class="pl"><div class="dayhead"><button type="button" class="nav" data-act="prev" ' + (w <= 1 ? 'disabled' : '') + '>‹</button><div class="ttl"><b>Tuần ' + w + ' / ' + WEEKS + '</b><span class="muted">' + fmtDM(dates[0]) + ' – ' + fmtDM(dates[6]) + ' · ' + esc(cy.name) + (cy.closed ? ' (đã kết thúc)' : '') + '</span></div><button type="button" class="nav" data-act="next" ' + (w >= WEEKS ? 'disabled' : '') + '>›</button></div>';
+  h += '<div class="paper"><h2>Sơ đồ tuần</h2>' + weekTimeline(store, cy, w, T) + '</div>';
   h += '<div class="scores">' + ['company', 'personal'].map((g) => scoreBox(g, sc.score[g], sc.status[g], sc.need[g], cy.thresholds[g])).join('') + '</div>';
   h += '<div class="strip">' + sc.perDay.map((d, i) => {
     const c = d.score.company, p = d.score.personal, isT = d.date === T, fut = d.date > T;
@@ -46,7 +47,6 @@ export function render(root, app) {
   if (co.length) h += '<div class="hl"><b>Từ tuần trước còn thiếu:</b><br>' + co.map((x) => esc(x.name) + ' (thiếu ' + x.missing + ' ngày)').join('<br>') + '<br><span class="muted">Muốn bù thì tích thêm ngày làm cho nhiệm vụ tuần này.</span></div>';
   if (!cy.closed) h += '<div class="btnrow"><button type="button" class="act" data-act="gen">Gợi ý kế hoạch tuần từ nhiệm vụ 12 tuần</button><button type="button" class="alt" data-act="add">+ Thêm nhiệm vụ tuần</button></div>';
   h += '</div>';
-  h += '<div class="paper"><h2>Sơ đồ tuần</h2>' + weekTimeline(store, cy, w, T) + '</div>';
   h += blocks.list(store, cy, w);
   const rv = store.review(cy.id, w);
   h += '<div class="paper notes"><h2>Review tuần</h2><h3>Điều làm tốt</h3><textarea data-rv="good">' + esc(rv.good) + '</textarea><h3 style="margin-top:8px">Điều cản trở</h3><textarea data-rv="block">' + esc(rv.block) + '</textarea><h3 style="margin-top:8px">Chỉnh gì cho tuần sau</h3><textarea data-rv="adjust">' + esc(rv.adjust) + '</textarea>' + (cy.closed ? '' : '') + '</div></div>';

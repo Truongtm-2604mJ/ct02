@@ -16,7 +16,9 @@ export function render(root, app) {
   if (!cy) { root.innerHTML = '<div class="pl"><div class="paper"><h2>Bắt đầu chu kỳ 12 tuần</h2><p class="muted">Một chu kỳ gồm 12 tuần, tổng kết ở cuối tuần 12. Sau đó bạn chuyển sang chu kỳ kế tiếp.</p><div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ đầu tiên</button></div></div></div>'; return; }
   const cs = cycleScore(cy, store, T), life = store.life(), area = new Map(life.areas.map((a) => [a.id, a.name]));
   const last = addDays(cy.start, WEEKS * 7 - 1);
-  let h = '<div class="pl"><div class="paper"><div class="rt" style="float:right"><button type="button" class="lnk" data-act="editcycle">Sửa</button></div><h2>' + esc(cy.name) + (cy.closed ? ' <span class="tag">Đã kết thúc</span>' : '') + '</h2><div class="muted">' + fmtDMY(cy.start) + ' – ' + fmtDMY(last) + ' (12 tuần) · hiện ở tuần ' + (cs.current || '–') + '/' + WEEKS + '</div>' +
+  let h = '<div class="pl">';
+  h += '<div class="paper"><h2>Sơ đồ 12 tuần</h2>' + cycleTimeline(store, cy, cs.current) + '</div>';
+  h += '<div class="paper"><div class="rt" style="float:right"><button type="button" class="lnk" data-act="editcycle">Sửa</button></div><h2>' + esc(cy.name) + (cy.closed ? ' <span class="tag">Đã kết thúc</span>' : '') + '</h2><div class="muted">' + fmtDMY(cy.start) + ' – ' + fmtDMY(last) + ' (12 tuần) · hiện ở tuần ' + (cs.current || '–') + '/' + WEEKS + '</div>' +
     (cy.vision ? '<p style="margin:8px 0 0;font-style:italic">' + esc(cy.vision) + '</p>' : '') + '<div class="two" style="margin-top:10px">' +
     ['company', 'personal'].map((g) => '<div class="score ' + gcls(g) + '"><span>' + GROUPS[g] + ' · ngưỡng ' + Math.round(cy.thresholds[g] * 100) + '%</span><b>' + pct(cs.avg[g]) + '</b><span class="muted">' + cs.reached[g] + ' tuần đạt / ' + cs.evaluatedWeeks[g] + ' tuần đã xét</span></div>').join('') + '</div>' +
     '<div class="muted" style="margin-top:6px">Mục tiêu hoàn thành: <b>' + cs.goalsDone + '/' + cs.goalsTotal + '</b></div></div>';
@@ -25,7 +27,6 @@ export function render(root, app) {
     const cls = (st('company') === 'no' || st('personal') === 'no') ? 'no' : (w.score.all.total && ['company', 'personal'].every((g) => !w.score[g].total || st(g) === 'ok') && w.week < cs.current ? 'ok' : '');
     return '<a class="scell ' + cls + (cur ? ' today' : '') + (fut ? ' future' : '') + '" href="' + route.week(cy.id, w.week) + '"><span class="d">Tuần ' + w.week + '</span><span class="muted">' + fmtDM(weekStart(cy.start, w.week)) + '</span><span class="v co">' + (w.score.company.total ? pct(w.score.company.rate) : '·') + '</span><span class="v pe">' + (w.score.personal.total ? pct(w.score.personal.rate) : '·') + '</span></a>';
   }).join('') + '</div><div class="muted"><span style="color:var(--co)">Xanh: công ty</span> · <span style="color:var(--pe)">Cam: cá nhân</span> · nền xanh lá: đạt cả hai, nền hồng: có nhóm không đạt</div></div>';
-  h += '<div class="paper"><h2>Sơ đồ 12 tuần</h2>' + cycleTimeline(store, cy, cs.current) + '</div>';
   h += '<div class="paper"><h2>Mục tiêu và nhiệm vụ</h2>';
   for (const g of ['company', 'personal']) {
     const goals = store.goals(cy.id, g);
