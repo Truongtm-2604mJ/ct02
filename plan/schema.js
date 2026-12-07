@@ -4,6 +4,8 @@ export const MAX_SLOTS = 10;              // số vòng tròn tối đa trên m�
 export const GROUPS = { company: 'Công ty', personal: 'Cá nhân' };
 export const GROUP_KEYS = Object.keys(GROUPS);
 export const PERCENTS = [0, 25, 50, 75, 100];
+/** Mức độ ưu tiên: 1 cao, 2 vừa (mặc định), 3 thấp. Số nhỏ = quan trọng hơn. */
+export const PRIORITY = { 1: 'Cao', 2: 'Vừa', 3: 'Thấp' };
 export const KINDS = { habit: 'Thói quen hằng ngày', weekly: 'Theo tuần' };
 export const STORES = ['cycles', 'goals', 'tasks12', 'tasksWeek', 'tasksDay', 'notes', 'reviews', 'diary', 'blocks', 'meta'];
 // Khối thời gian tự đặt tên (theo từng tuần). Tên gợi ý lấy từ 12 Week Year; người dùng tự đặt tên khác tùy ý.

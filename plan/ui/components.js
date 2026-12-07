@@ -1,6 +1,6 @@
 // Thành phần giao diện dùng chung (trả về chuỗi HTML).
 import { esc, pct, WD_SHORT, WD_LONG, weekday, fmtDM } from '../util.js';
-import { GROUPS, MAX_SLOTS } from '../schema.js';
+import { GROUPS, MAX_SLOTS, PRIORITY } from '../schema.js';
 
 export const gcls = (g) => (g === 'company' ? 'co' : 'pe');
 
@@ -18,11 +18,17 @@ export function circles(d, interactive = true) {
   return '<div class="circles">' + h + '</div>';
 }
 
-/** Một dòng việc ngày kiểu sổ giấy: ô số khối, tên + giờ, nhãn đánh giá, hàng vòng tròn. */
+/** Xếp theo giờ bắt đầu trong ngày, cùng giờ thì ưu tiên cao (số nhỏ) lên trên. */
+export const byTime = (a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : (a.priority || 2) - (b.priority || 2));
+
+/** Dấu mức ưu tiên: ▲ cao, ● vừa, ▼ thấp. Chỉ là biểu tượng nhỏ, nhãn nằm ở aria-label / title. */
+export const priBadge = (p) => { const k = [1, 2, 3].includes(+p) ? +p : 2; const t = 'Ưu tiên ' + PRIORITY[k].toLowerCase(); return '<span class="pri p' + k + '" title="' + t + '" aria-label="' + t + '">' + ['', '▲', '●', '▼'][k] + '</span>'; };
+
+/** Một dòng việc ngày: dấu ưu tiên, tên, giờ (số khối chữ nhỏ), nhãn đánh giá, hàng vòng tròn. Trùng giờ chỉ là dấu ⚠ nhỏ. */
 export function dayRow(d, name, clashNames) {
-  const clash = clashNames && clashNames.length ? '<span class="clash" title="Trùng giờ với: ' + esc(clashNames.join(', ')) + '">Trùng giờ với ' + esc(clashNames.join(', ')) + '</span>' : '';
-  return '<div class="prow' + (clash ? ' has-clash' : '') + '"><button type="button" class="pbox" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '" aria-label="Số khối kế hoạch">' + d.slots + '</button>' +
-    '<div class="pname" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '"><b>' + esc(name) + '</b><span>' + esc(d.start) + '–' + esc(d.end) + '</span>' + clash + '</div>' + evalChip(d) + circles(d) + '</div>';
+  const clash = clashNames && clashNames.length ? ' <span class="clash" title="Trùng giờ với: ' + esc(clashNames.join(', ')) + '" aria-label="Trùng giờ">⚠</span>' : '';
+  return '<div class="prow"><div class="pbox" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '">' + priBadge(d.priority) + '</div>' +
+    '<div class="pname" data-act="open" data-level="taskDay" data-id="' + esc(d.id) + '"><b>' + esc(name) + '</b><span>' + esc(d.start) + '–' + esc(d.end) + ' <small>· ' + d.slots + ' khối</small>' + clash + '</span></div>' + evalChip(d) + circles(d) + '</div>';
 }
 
 export function statusText(st) {

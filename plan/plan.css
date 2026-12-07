@@ -156,3 +156,12 @@
 .pl .tipi { border:0; background:none; color:var(--muted,#7a807c); font-size:16px; line-height:1; padding:4px 6px; min-width:28px; min-height:28px; cursor:pointer; vertical-align:middle; }
 .pl .tiprow { display:flex; justify-content:flex-end; margin:2px 0 0; }
 .pl h2 .tipi, .pl label .tipi { font-size:15px; }
+/* Mức ưu tiên: dấu nhỏ ▲ ● ▼; số khối chữ nhỏ; trùng giờ chỉ là dấu ⚠ mờ */
+.pl .pri { display:inline-block; min-width:1.2em; text-align:center; font-size:12px; line-height:1; vertical-align:middle; }
+.pl .pri.p1 { color:var(--bad); } .pl .pri.p2 { color:#b7791f; } .pl .pri.p3 { color:var(--mut); }
+.pl .pbox { border:0; background:transparent; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:15px; border-radius:0; cursor:pointer; }
+.pl .pbox .pri { font-size:16px; }
+.pl .pname small { font-size:11px; color:var(--mut); opacity:.85; }
+.pl .clash { display:inline; margin:0; font-size:12px; font-weight:400; opacity:.6; }
+.pl .prow.has-clash { background:none; }
+.pl .pname b .pri, .pl .item b .pri { font-size:11px; margin-right:2px; }

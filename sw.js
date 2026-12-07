@@ -1,6 +1,6 @@
 // Giữ app chạy được khi mất mạng: lưu sẵn các file của app, ưu tiên bản mới khi có mạng.
 // Khi sửa app, đổi số phiên bản ở VERSION để điện thoại tải lại.
-var VERSION = 'quanly-v34';
+var VERSION = 'quanly-v35';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './plan/autofill.js', './plan/backup.js', './plan/db.js', './plan/diary.js', './plan/main.js', './plan/mirror.js', './plan/plan.css', './plan/reminders.js', './plan/router.js', './plan/schema.js', './plan/score.js', './plan/store.js', './plan/sync.js', './plan/ui/components.js', './plan/ui/cycle.js', './plan/ui/detail.js', './plan/ui/diary.js', './plan/ui/dom.js', './plan/ui/forms.js', './plan/ui/life.js', './plan/ui/propose.js', './plan/ui/quickdel.js', './plan/appearance.js', './plan/i18n.js', './plan/ui/blocks.js', './plan/ui/timeline.js', './plan/ui/settings.js', './plan/ui/today.js', './plan/ui/week.js', './plan/util.js'];
 
 self.addEventListener('install', function (e) {

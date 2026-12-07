@@ -217,3 +217,11 @@ Object.assign(EN, {
   '⟲ Khôi phục': '⟲ Restore', '🗑 Xóa': '🗑 Delete', 'Xem thêm # bài nữa': 'Show # more entries'
 });
 FRAG.unshift([/^Xem thêm (\d+) bài nữa$/, 'Show $1 more entries']);
+
+// ----- mức ưu tiên -----
+Object.assign(EN, {
+  'Ưu tiên': 'Priority', 'Cao': 'High', 'Vừa': 'Medium', 'Thấp': 'Low',
+  'Ưu tiên cao': 'High priority', 'Ưu tiên vừa': 'Medium priority', 'Ưu tiên thấp': 'Low priority',
+  'Trùng giờ': 'Overlap'
+});
+FRAG.unshift([/^· (\d+) khối$/, '· $1 block(s)']);

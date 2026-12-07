@@ -6,7 +6,7 @@
 //      chỉ Sheet đổi -> nhận về máy; chỉ máy đổi -> giữ, gửi lên Sheet; cả hai đổi -> bản sửa sau cùng thắng.
 //  - Xóa trong Sheet = điền cột "Xóa". Dòng bị xóa hẳn khỏi Sheet không bị coi là xóa: dòng được khôi phục ở lần gửi sau.
 //  - Dòng sai (thiếu tên, sai giờ, không tìm thấy mục cha...) không được nhận; dòng giữ nguyên trong Sheet kèm lý do ở cột "Ghi chú đồng bộ".
-import { GROUPS, KINDS, DIARY_MAX_TITLE, DIARY_MAX_BODY, BLOCK_COLORS, BLOCK_NAME_MAX } from './schema.js';
+import { GROUPS, KINDS, PRIORITY, DIARY_MAX_TITLE, DIARY_MAX_BODY, BLOCK_COLORS, BLOCK_NAME_MAX } from './schema.js';
 import { WD_SHORT, isDate, isTime, pad, dayNum, fromDayNum, sortBy } from './util.js';
 
 export const COL_ID = 'Mã', COL_DEL = 'Xóa', COL_STAMP = 'Sửa lúc', COL_NOTE = 'Ghi chú đồng bộ';
@@ -50,6 +50,13 @@ function stepsOf(v, old) {
 }
 const slotsFmt = (a) => (a || []).map((i) => i + 1).join(' ');
 function slotsOf(v) { return [...new Set(norm(v).split(/[\s,;]+/).filter(Boolean).map((t) => { const x = Number(t); if (!Number.isInteger(x) || x < 1 || x > 10) bad('Vòng đã tô "' + t + '" không hợp lệ (số từ 1 đến 10)'); return x - 1; }))].sort((a, b) => a - b); }
+const priFmt = (p) => PRIORITY[p] || PRIORITY[2];
+/** Ô "Ưu tiên" trong Sheet: Cao / Vừa / Thấp. Để trống thì giữ nguyên mức đang có (hoặc lấy của cấp trên). */
+function priOf(v) {
+  const t = norm(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd'); if (!t) return undefined;
+  if (/^(cao|high|1)$/.test(t)) return 1; if (/^(vua|trung binh|tb|medium|2)$/.test(t)) return 2; if (/^(thap|low|3)$/.test(t)) return 3;
+  return bad('Ưu tiên phải là Cao, Vừa hoặc Thấp');
+}
 const yesFmt = (b) => (b ? 'Có' : '');
 // Màu của khối thời gian: Sheet ghi tên màu tiếng Việt (chọn từ danh sách), app chấp nhận cả mã tiếng Anh.
 export const COLOR_VI = { green: 'Xanh lá', blue: 'Xanh dương', orange: 'Cam', purple: 'Tím', pink: 'Hồng', teal: 'Xanh ngọc', gray: 'Xám', red: 'Đỏ' };
@@ -155,28 +162,28 @@ export const TABLES = [
     remove: (st, id) => st.remove('goal', id)
   },
   {
-    key: 'tasks12', sheet: 'Nhiệm vụ 12 tuần', cols: [{ h: 'Mục tiêu' }, { h: 'Mã mục tiêu', id: true }, { h: 'Loại' }, { h: 'Nhiệm vụ' }, { h: 'Mô tả' }, { h: 'Từ tuần' }, { h: 'Đến tuần' }, { h: 'Ngày' }, { h: 'Buổi/tuần' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Đang dùng' }],
+    key: 'tasks12', sheet: 'Nhiệm vụ 12 tuần', cols: [{ h: 'Mục tiêu' }, { h: 'Mã mục tiêu', id: true }, { h: 'Loại' }, { h: 'Nhiệm vụ' }, { h: 'Mô tả' }, { h: 'Ưu tiên' }, { h: 'Từ tuần' }, { h: 'Đến tuần' }, { h: 'Ngày' }, { h: 'Buổi/tuần' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Đang dùng' }],
     list: (st) => st.tasks12(), get: (st, id) => st.task12(id),
-    cells: (t, st) => [L.goal(st, t.goalId), t.goalId, t.kind === 'habit' ? 'Thói quen' : 'Theo tuần', t.name, t.desc, t.fromWeek, t.toWeek, daysFmt(t.days), t.sessions, t.start, t.end, t.active ? 'Có' : 'Không'],
-    parse: (r, st, base) => { const kind = kindOf(r['Loại']); const days = daysOf(r['Ngày']); return { goalId: resolve(st, 'goal', r['Mục tiêu'], r['Mã mục tiêu'], base, 'mục tiêu'), kind, name: norm(r['Nhiệm vụ']), desc: norm(r['Mô tả']), fromWeek: intIn(r['Từ tuần'], 'Từ tuần', 1, 12), toWeek: intIn(r['Đến tuần'], 'Đến tuần', 1, 12), days, sessions: kind === 'habit' ? days.length : intIn(r['Buổi/tuần'], 'Buổi/tuần', 1, 7), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), active: !/^(không|khong|no|false|0)$/i.test(norm(r['Đang dùng'])) }; },
+    cells: (t, st) => [L.goal(st, t.goalId), t.goalId, t.kind === 'habit' ? 'Thói quen' : 'Theo tuần', t.name, t.desc, priFmt(t.priority), t.fromWeek, t.toWeek, daysFmt(t.days), t.sessions, t.start, t.end, t.active ? 'Có' : 'Không'],
+    parse: (r, st, base) => { const kind = kindOf(r['Loại']); const days = daysOf(r['Ngày']); return { goalId: resolve(st, 'goal', r['Mục tiêu'], r['Mã mục tiêu'], base, 'mục tiêu'), kind, name: norm(r['Nhiệm vụ']), desc: norm(r['Mô tả']), priority: priOf(r['Ưu tiên']), fromWeek: intIn(r['Từ tuần'], 'Từ tuần', 1, 12), toWeek: intIn(r['Đến tuần'], 'Đến tuần', 1, 12), days, sessions: kind === 'habit' ? days.length : intIn(r['Buổi/tuần'], 'Buổi/tuần', 1, 7), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), active: !/^(không|khong|no|false|0)$/i.test(norm(r['Đang dùng'])) }; },
     save: (st, f, id) => st.saveTask12(Object.assign({ id }, f)),
     remove: (st, id) => st.remove('task12', id)
   },
   {
-    key: 'tasksWeek', sheet: 'Nhiệm vụ tuần', cols: [{ h: 'Nhiệm vụ 12 tuần' }, { h: 'Mã nhiệm vụ 12 tuần', id: true }, { h: 'Tuần' }, { h: 'Nhiệm vụ tuần' }, { h: 'Mô tả' }, { h: 'Các bước' }, { h: 'Buổi/tuần' }, { h: 'Ngày' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }],
+    key: 'tasksWeek', sheet: 'Nhiệm vụ tuần', cols: [{ h: 'Nhiệm vụ 12 tuần' }, { h: 'Mã nhiệm vụ 12 tuần', id: true }, { h: 'Tuần' }, { h: 'Nhiệm vụ tuần' }, { h: 'Mô tả' }, { h: 'Ưu tiên' }, { h: 'Các bước' }, { h: 'Buổi/tuần' }, { h: 'Ngày' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }],
     list: (st) => st.tasksWeek(), get: (st, id) => st.taskWeek(id),
-    cells: (w, st) => [L.task12(st, w.task12Id), w.task12Id, w.week, w.name, w.desc, stepsFmt(w.steps), w.sessions, daysFmt(w.days), w.start, w.end],
-    parse: (r, st, base, old) => ({ task12Id: resolve(st, 'task12', r['Nhiệm vụ 12 tuần'], r['Mã nhiệm vụ 12 tuần'], base, 'nhiệm vụ 12 tuần'), week: intIn(r['Tuần'], 'Tuần', 1, 12), name: norm(r['Nhiệm vụ tuần']), desc: norm(r['Mô tả']), steps: stepsOf(r['Các bước'], old && old.steps), sessions: intIn(r['Buổi/tuần'], 'Buổi/tuần', 1, 7), days: daysOf(r['Ngày']), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc') }),
+    cells: (w, st) => [L.task12(st, w.task12Id), w.task12Id, w.week, w.name, w.desc, priFmt(w.priority), stepsFmt(w.steps), w.sessions, daysFmt(w.days), w.start, w.end],
+    parse: (r, st, base, old) => ({ task12Id: resolve(st, 'task12', r['Nhiệm vụ 12 tuần'], r['Mã nhiệm vụ 12 tuần'], base, 'nhiệm vụ 12 tuần'), week: intIn(r['Tuần'], 'Tuần', 1, 12), name: norm(r['Nhiệm vụ tuần']), desc: norm(r['Mô tả']), priority: priOf(r['Ưu tiên']), steps: stepsOf(r['Các bước'], old && old.steps), sessions: intIn(r['Buổi/tuần'], 'Buổi/tuần', 1, 7), days: daysOf(r['Ngày']), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc') }),
     check: (st, f, old) => { if (old && old.week !== f.week) bad('Không đổi được tuần của nhiệm vụ tuần đã có'); if (old && old.task12Id !== f.task12Id) bad('Không đổi được nhiệm vụ 12 tuần của nhiệm vụ tuần đã có'); },
     save: (st, f, id) => st.saveTaskWeek(Object.assign({ id }, f)),
     remove: (st, id) => st.remove('taskWeek', id)
   },
   {
-    key: 'tasksDay', sheet: 'Việc ngày', cols: [{ h: 'Nhiệm vụ tuần' }, { h: 'Mã nhiệm vụ tuần', id: true }, { h: 'Tên' }, { h: 'Mô tả' }, { h: 'Ngày' }, { h: 'Thứ', ro: true }, { h: 'Nhóm', ro: true }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Vòng đã tô' }, { h: 'Tổng vòng', ro: true }, { h: 'Đánh giá %' }, { h: 'Xong', ro: true }, { h: 'Feedback' }],
+    key: 'tasksDay', sheet: 'Việc ngày', cols: [{ h: 'Nhiệm vụ tuần' }, { h: 'Mã nhiệm vụ tuần', id: true }, { h: 'Tên' }, { h: 'Mô tả' }, { h: 'Ưu tiên' }, { h: 'Ngày' }, { h: 'Thứ', ro: true }, { h: 'Nhóm', ro: true }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Vòng đã tô' }, { h: 'Tổng vòng', ro: true }, { h: 'Đánh giá %' }, { h: 'Xong', ro: true }, { h: 'Feedback' }],
     list: (st) => st.tasksDay(), get: (st, id) => st.taskDay(id),
-    cells: (d, st) => [L.taskWeek(st, d.taskWeekId), d.taskWeekId, d.name || '', d.desc || '', d.date, WD_SHORT[(new Date(dayNum(d.date) * 864e5).getUTCDay() || 7)], GROUPS[d.group], d.start, d.end, slotsFmt(d.doneSlots), d.slots, d.percent == null ? '' : d.percent, d.percent === 100 ? 'Có' : '', d.feedback],
-    parse: (r, st, base) => { const pc = norm(r['Đánh giá %']); const p = pc === '' ? null : Number(pc.replace('%', '')); if (p !== null && ![0, 25, 50, 75, 100].includes(p)) bad('Đánh giá % phải là 0, 25, 50, 75 hoặc 100'); return { taskWeekId: resolve(st, 'taskWeek', r['Nhiệm vụ tuần'], r['Mã nhiệm vụ tuần'], base, 'nhiệm vụ tuần'), name: norm(r['Tên']), desc: norm(r['Mô tả']), date: dateOf(r['Ngày'], 'Ngày'), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), doneSlots: slotsOf(r['Vòng đã tô']), percent: p, feedback: norm(r['Feedback']) }; },
-    save(st, f, id) { const d = st.saveTaskDay({ id, taskWeekId: f.taskWeekId, name: f.name, desc: f.desc, date: f.date, start: f.start, end: f.end, doneSlots: f.doneSlots }); return st.setEvaluation(d.id, f.percent, f.feedback); },
+    cells: (d, st) => [L.taskWeek(st, d.taskWeekId), d.taskWeekId, d.name || '', d.desc || '', priFmt(d.priority), d.date, WD_SHORT[(new Date(dayNum(d.date) * 864e5).getUTCDay() || 7)], GROUPS[d.group], d.start, d.end, slotsFmt(d.doneSlots), d.slots, d.percent == null ? '' : d.percent, d.percent === 100 ? 'Có' : '', d.feedback],
+    parse: (r, st, base) => { const pc = norm(r['Đánh giá %']); const p = pc === '' ? null : Number(pc.replace('%', '')); if (p !== null && ![0, 25, 50, 75, 100].includes(p)) bad('Đánh giá % phải là 0, 25, 50, 75 hoặc 100'); return { taskWeekId: resolve(st, 'taskWeek', r['Nhiệm vụ tuần'], r['Mã nhiệm vụ tuần'], base, 'nhiệm vụ tuần'), name: norm(r['Tên']), desc: norm(r['Mô tả']), priority: priOf(r['Ưu tiên']), date: dateOf(r['Ngày'], 'Ngày'), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), doneSlots: slotsOf(r['Vòng đã tô']), percent: p, feedback: norm(r['Feedback']) }; },
+    save(st, f, id) { const d = st.saveTaskDay({ id, taskWeekId: f.taskWeekId, name: f.name, desc: f.desc, priority: f.priority, date: f.date, start: f.start, end: f.end, doneSlots: f.doneSlots }); return st.setEvaluation(d.id, f.percent, f.feedback); },
     remove: (st, id) => st.remove('taskDay', id)
   },
   {

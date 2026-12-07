@@ -69,7 +69,7 @@ export function createStore(adapter, opts = {}) {
     taskWeek(id) { const t = T.tasksWeek.get(id); return t ? clone(t) : null; },
     tasksDay(f = {}) {
       const dates = f.dates ? new Set(f.dates) : null;
-      return sortBy(all('tasksDay').filter((d) => (!f.date || d.date === f.date) && (!dates || dates.has(d.date)) && (!f.taskWeekId || d.taskWeekId === f.taskWeekId) && (!f.cycleId || d.cycleId === f.cycleId) && (!f.group || d.group === f.group)), 'date', 'start', 'createdAt').map(clone);
+      return sortBy(all('tasksDay').filter((d) => (!f.date || d.date === f.date) && (!dates || dates.has(d.date)) && (!f.taskWeekId || d.taskWeekId === f.taskWeekId) && (!f.cycleId || d.cycleId === f.cycleId) && (!f.group || d.group === f.group)), 'date', 'start', (d) => d.priority || 2, 'createdAt').map(clone);
     },
     taskDay(id) { const d = T.tasksDay.get(id); return d ? clone(d) : null; },
     /** Các việc ngày khác cùng nhóm, cùng ngày mà khung giờ chồng lên việc này (để báo trùng giờ). */
@@ -183,6 +183,8 @@ export function createStore(adapter, opts = {}) {
     if (n > MAX_SLOTS) fail('too_long', label + ': tối đa ' + MAX_SLOTS + ' vòng tròn (' + MAX_SLOTS * S.settings().slotMinutes + ' phút). Hãy tách thành hai việc.');
     if (group === 'company') { const ok = S.settings().companyDays; if (days.some((d) => !ok.includes(d))) fail('company_days', 'Việc công ty chỉ xếp vào Thứ 2 đến Thứ 6.'); }
   }
+  /** Mức ưu tiên hợp lệ đầu tiên trong các giá trị đưa vào; không có thì 2 (vừa). */
+  const pri = (...vs) => { for (const v of vs) if (v !== undefined && v !== null && v !== '' && [1, 2, 3].includes(+v)) return +v; return 2; };
   const dayList = (v) => [...new Set((v || []).map(Number).filter((d) => intIn(d, 1, 7)))].sort();
   S.saveTask12 = function (t) {
     const old = t.id ? T.tasks12.get(t.id) : null;
@@ -195,7 +197,7 @@ export function createStore(adapter, opts = {}) {
     const days = dayList(t.days); if (!days.length) fail('no_days', 'Chọn ít nhất một ngày trong tuần.');
     checkTimes(goal.group, days, t.start, t.end, 'Nhiệm vụ "' + name + '"');
     const sessions = days.length;   // số ngày làm trong tuần = số ngày đã chọn (chọn ngày là chính, không còn ô "số buổi" riêng)
-    const rec = Object.assign({ id: mk('n12', t.id, 'tasks12'), active: true }, old || {}, { goalId: goal.id, cycleId: goal.cycleId, group: goal.group, kind: t.kind, name, desc: str(t.desc, 4000), fromWeek, toWeek, days, sessions, start: t.start, end: t.end, active: t.active !== false });
+    const rec = Object.assign({ id: mk('n12', t.id, 'tasks12'), active: true }, old || {}, { priority: pri(t.priority, old && old.priority), goalId: goal.id, cycleId: goal.cycleId, group: goal.group, kind: t.kind, name, desc: str(t.desc, 4000), fromWeek, toWeek, days, sessions, start: t.start, end: t.end, active: t.active !== false });
     const saved = put('tasks12', rec, true);
     if (old && old.goalId !== goal.id) { // đổi mục tiêu: kéo theo các cấp dưới
       all('tasksWeek').filter((w) => w.task12Id === rec.id).forEach((w) => { w.goalId = goal.id; w.group = goal.group; put('tasksWeek', w, true); });
@@ -217,7 +219,7 @@ export function createStore(adapter, opts = {}) {
     checkTimes(parent.group, days, w.start, w.end, 'Nhiệm vụ tuần "' + name + '"');
     const sessions = days.length;   // như nhiệm vụ 12 tuần: số ngày làm trong tuần = số ngày đã chọn
     const steps = (w.steps || []).map((s) => ({ id: s.id || uid('st'), text: str(s.text, 300), done: !!s.done })).filter((s) => s.text);
-    const rec = Object.assign({ id: mk('nw', w.id, 'tasksWeek'), auto: false }, old || {}, { task12Id: parent.id, goalId: parent.goalId, cycleId: parent.cycleId, group: parent.group, week, name, desc: str(w.desc, 4000), steps, sessions, days, start: w.start, end: w.end });
+    const rec = Object.assign({ id: mk('nw', w.id, 'tasksWeek'), auto: false }, old || {}, { priority: pri(w.priority, old && old.priority, parent.priority), task12Id: parent.id, goalId: parent.goalId, cycleId: parent.cycleId, group: parent.group, week, name, desc: str(w.desc, 4000), steps, sessions, days, start: w.start, end: w.end });
     return put('tasksWeek', rec);
   };
 
@@ -233,7 +235,7 @@ export function createStore(adapter, opts = {}) {
     const slots = slotCount(d.start, d.end, S.settings().slotMinutes);
     let doneSlots = (old ? old.doneSlots : d.doneSlots || []).filter((i) => intIn(i, 0, slots - 1));
     if (d.doneSlots && old) doneSlots = d.doneSlots.filter((i) => intIn(i, 0, slots - 1));
-    const rec = Object.assign({ id: mk('nd', d.id, 'tasksDay'), percent: null, feedback: '', doneSlots: [], name: '', desc: '' }, old || {}, { name: d.name !== undefined ? str(d.name, 200) : (old ? old.name || '' : ''), desc: d.desc !== undefined ? str(d.desc, 4000) : (old ? old.desc || '' : ''), taskWeekId: tw.id, task12Id: tw.task12Id, goalId: tw.goalId, cycleId: tw.cycleId, group: tw.group, week: tw.week, date, start: d.start, end: d.end, slots, doneSlots: [...new Set(doneSlots)].sort((a, b) => a - b) });
+    const rec = Object.assign({ id: mk('nd', d.id, 'tasksDay'), percent: null, feedback: '', doneSlots: [], name: '', desc: '' }, old || {}, { priority: pri(d.priority, old && old.priority, tw.priority), name: d.name !== undefined ? str(d.name, 200) : (old ? old.name || '' : ''), desc: d.desc !== undefined ? str(d.desc, 4000) : (old ? old.desc || '' : ''), taskWeekId: tw.id, task12Id: tw.task12Id, goalId: tw.goalId, cycleId: tw.cycleId, group: tw.group, week: tw.week, date, start: d.start, end: d.end, slots, doneSlots: [...new Set(doneSlots)].sort((a, b) => a - b) });
     return put('tasksDay', rec);
   };
   /** Tên hiển thị của việc ngày: tên riêng nếu có, không thì tên nhiệm vụ tuần. */

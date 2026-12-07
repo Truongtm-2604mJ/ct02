@@ -5,7 +5,7 @@ import { GROUPS, WEEKS, KINDS } from '../schema.js';
 import { cycleScore, goalProgress } from '../score.js';
 import { route } from '../router.js';
 import { delegate, toast, confirmBox } from './dom.js';
-import { frame, bar, statusText, gcls } from './components.js';
+import { frame, bar, statusText, gcls, priBadge, byTime } from './components.js';
 import * as forms from './forms.js';
 import { cycleTimeline } from './timeline.js';
 import * as qd from './quickdel.js';
@@ -34,9 +34,9 @@ export function render(root, app) {
   for (const g of ['company', 'personal']) {
     const goals = store.goals(cy.id, g);
     h += frame(g, goals.length ? goals.map((goal) => {
-      const p = goalProgress(goal, store), tasks = store.tasks12({ goalId: goal.id });
+      const p = goalProgress(goal, store), tasks = store.tasks12({ goalId: goal.id }).sort(byTime);
       return '<div class="item" style="padding:8px 10px">' + qd.row('<a href="' + route.goal(goal.id) + '" style="text-decoration:none;color:inherit;display:block"><b>' + esc(goal.name) + (goal.done ? ' <span class="tag done">Hoàn thành</span>' : '') + '</b><span class="sub"><span>' + (goal.areaId && area.get(goal.areaId) ? esc(area.get(goal.areaId)) + ' · ' : '') + p.tasks.done + '/' + p.tasks.total + ' việc ngày xong</span>' + (p.metric != null ? '<span>' + esc(goal.metric) + ' ' + goal.current + '/' + goal.target + '</span>' : '') + '</span>' + bar(p.metric != null ? p.metric : p.tasks.rate, g) + '</a>', qd.tools(app, 'goal', goal.id, cy.closed)) +
-        tasks.map((t) => qd.row('<a href="' + route.task12(t.id) + '" style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;border-top:1px dotted var(--line);text-decoration:none;color:var(--ink)"><span>' + esc(t.name) + '</span><span class="muted">' + (t.kind === 'habit' ? 'hằng ngày' : t.days.length + ' ngày/tuần') + ' · T' + t.fromWeek + '–' + t.toWeek + '</span></a>', qd.tools(app, 'task12', t.id, cy.closed))).join('') +
+        tasks.map((t) => qd.row('<a href="' + route.task12(t.id) + '" style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;border-top:1px dotted var(--line);text-decoration:none;color:var(--ink)"><span>' + priBadge(t.priority) + ' ' + esc(t.name) + '</span><span class="muted">' + (t.kind === 'habit' ? 'hằng ngày' : t.days.length + ' ngày/tuần') + ' · T' + t.fromWeek + '–' + t.toWeek + '</span></a>', qd.tools(app, 'task12', t.id, cy.closed))).join('') +
         (cy.closed ? '' : '<div class="btnrow" style="margin-top:2px">' + ib('＋', 'Thêm nhiệm vụ 12 tuần', 'data-act="addtask" data-id="' + esc(goal.id) + '"', 'lnk') + '</div>') + '</div>';
     }).join('') : '<div class="empty">Chưa có mục tiêu.</div>', cy.closed ? '' : '<button type="button" class="lnk" data-act="addgoal" data-g="' + g + '" style="padding:0">+ Mục tiêu</button>');
   }
@@ -92,7 +92,7 @@ export function taskSheet(app, task, goalId) {
   const goals = store.goals(cy.id); if (!goals.length) { toast('Hãy tạo mục tiêu trước.'); return; }
   app.sheet.push(task ? 'Sửa nhiệm vụ 12 tuần' : 'Thêm nhiệm vụ 12 tuần', (body) => {
     body.innerHTML = '<div class="pl">' + forms.task12Form(task, goals, goalId, app.settings()) + '</div>';
-    const form = forms.mount(body, { settings: app.settings(), onSubmit: async (v) => { store.saveTask12({ id: task && task.id, goalId: v.goalId, kind: v.kind, name: v.name, desc: v.desc, fromWeek: +v.fromWeek, toWeek: +v.toWeek, days: (v.days || []).map(Number), start: v.start, end: v.end }); app.sheet.back(); app.refresh(); toast('Đã lưu nhiệm vụ'); } });
+    const form = forms.mount(body, { settings: app.settings(), onSubmit: async (v) => { store.saveTask12({ id: task && task.id, goalId: v.goalId, kind: v.kind, name: v.name, desc: v.desc, priority: v.priority, fromWeek: +v.fromWeek, toWeek: +v.toWeek, days: (v.days || []).map(Number), start: v.start, end: v.end }); app.sheet.back(); app.refresh(); toast('Đã lưu nhiệm vụ'); } });
     const gsel = form.elements.goalId;
     gsel.addEventListener('change', () => { const g = goals.find((x) => x.id === gsel.value); const comp = g.group === 'company'; form.querySelectorAll('[name=days]').forEach((cb) => { const dis = comp && +cb.value > 5; cb.disabled = dis; const b = cb.parentNode.querySelector('button'); b.disabled = dis; if (dis) { cb.checked = false; b.classList.remove('on'); } }); });
   }, 'form');

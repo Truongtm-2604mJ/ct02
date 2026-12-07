@@ -4,10 +4,14 @@ import { ib, tip } from './dom.js';
 import { GROUPS, KINDS, MAX_SLOTS } from '../schema.js';
 import { formData } from './dom.js';
 import { dayChips, opts, weekOpts, segGroup } from './components.js';
+import { PRIORITY } from '../schema.js';
 
 const F = (label, html, hint) => '<div class="fld2"><label>' + label + (hint ? ' ' + tip(hint.replace(/<[^>]*>/g, '')) : '') + '</label>' + html + '</div>';
 const inp = (name, v, ph, attrs = '') => '<input type="text" name="' + name + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '" autocomplete="off" ' + attrs + '>';
 const area = (name, v, rows = 3, ph = '') => '<textarea name="' + name + '" rows="' + rows + '" placeholder="' + esc(ph) + '" style="font-family:inherit;font-size:15px">' + esc(v || '') + '</textarea>';
+/** Ô chọn mức ưu tiên (Cao / Vừa / Thấp). */
+export const priField = (v) => { v = [1, 2, 3].includes(+v) ? +v : 2; return F('Ưu tiên', '<div class="seg2" data-seg="priority">' + Object.entries(PRIORITY).map(([k, t]) => '<button type="button" data-act="segpick" data-v="' + k + '" class="' + (v === +k ? 'on' : '') + '">' + t + '</button>').join('') + '</div><input type="hidden" name="priority" value="' + v + '">'); };
+export const setPri = (form, v) => { v = [1, 2, 3].includes(+v) ? +v : 2; form.elements.priority.value = v; form.querySelectorAll('[data-seg=priority] button').forEach((b) => b.classList.toggle('on', +b.dataset.v === v)); };
 const timeIn = (name, v) => '<input type="time" name="' + name + '" value="' + esc(v || '') + '" step="300">';
 
 /** Gắn xử lý chung của biểu mẫu: chọn nhóm, chọn ngày, thông tin số vòng tròn, gửi. */
@@ -53,7 +57,7 @@ export function task12Form(t, goals, goalId, settings) {
   return '<form>' +
     F('Kế thừa từ mục tiêu', '<select name="goalId">' + opts(goals.map((g) => [g.id, GROUPS[g.group] + ': ' + g.name]), goal.id) + '</select>') +
     F('Loại nhiệm vụ', '<div class="seg2" data-seg="kind">' + Object.entries(KINDS).map(([k, v]) => '<button type="button" data-act="kindpick" data-v="' + k + '" class="' + (t.kind === k ? 'on' : '') + '">' + v + '</button>').join('') + '</div><input type="hidden" name="kind" value="' + t.kind + '">', 'Cả hai đều được xếp vào mọi ngày bạn tích bên dưới. Thói quen dành cho việc lặp đều (ví dụ ngồi thiền), Theo tuần dành cho việc theo đợt.') +
-    F('Tên nhiệm vụ', inp('name', t.name, 'vd Viết đặc tả / Ngồi thiền')) + F('Mô tả', area('desc', t.desc, 2)) +
+    F('Tên nhiệm vụ', inp('name', t.name, 'vd Viết đặc tả / Ngồi thiền')) + F('Mô tả', area('desc', t.desc, 2)) + priField(t.priority) +
     '<div class="two">' + F('Từ tuần', '<select name="fromWeek">' + weekOpts(t.fromWeek) + '</select>') + F('Đến tuần', '<select name="toWeek">' + weekOpts(t.toWeek) + '</select>') + '</div>' +
     F('Các ngày làm trong tuần', dayChips('days', t.days, goal.group, settings.companyDays), (goal.group === 'company' ? 'Việc công ty chỉ xếp Thứ 2 đến Thứ 6. ' : '') + 'Ngày nào được tích thì ngày đó có việc.') +
     '<div class="two">' + F('Bắt đầu', timeIn('start', t.start)) + F('Kết thúc', timeIn('end', t.end)) + '</div><div class="muted" data-info></div>' + submitRow() + '</form>';
@@ -69,7 +73,7 @@ export function taskWeekForm(w, candidates, week, settings) {
   const sel = w ? '<div class="muted" style="margin-bottom:8px">Kế thừa từ nhiệm vụ 12 tuần: <b>' + esc((cand || {}).name || '') + '</b></div><input type="hidden" name="task12Id" value="' + esc(w.task12Id) + '">'
     : F('Kế thừa từ nhiệm vụ 12 tuần', '<select name="task12Id" data-fill>' + opts(candidates.map((c) => [c.id, GROUPS[c.group] + ': ' + c.name]), base.task12Id) + '</select>', 'Chỉ liên kết với cấp trên. Thông tin bên dưới bạn tự nhập, hoặc bấm nút để lấy từ cấp trên.');
   const group = (cand || {}).group || 'company';
-  return '<form>' + sel + inheritBox(cand, 'Lấy thông tin từ cấp trên') + F('Tên nhiệm vụ tuần', inp('name', base.name, cand ? 'vd ' + cand.name : '')) + F('Mô tả chi tiết', area('desc', base.desc, 3, 'Cần làm gì, làm đến mức nào')) +
+  return '<form>' + sel + inheritBox(cand, 'Lấy thông tin từ cấp trên') + F('Tên nhiệm vụ tuần', inp('name', base.name, cand ? 'vd ' + cand.name : '')) + F('Mô tả chi tiết', area('desc', base.desc, 3, 'Cần làm gì, làm đến mức nào')) + priField(w ? base.priority : (cand || {}).priority) +
     F('Các bước nhỏ (mỗi dòng một bước)', area('steps', (base.steps || []).map((s) => s.text).join('\n'), 4, 'vd\nThu thập yêu cầu\nVẽ luồng xử lý')) +
     F('Các ngày làm trong tuần này', dayChips('days', base.days, group, settings.companyDays), 'Ngày nào được tích thì ngày đó có việc.') +
     '<div class="two">' + F('Bắt đầu', timeIn('start', base.start)) + F('Kết thúc', timeIn('end', base.end)) + '</div><div class="muted" data-info></div>' + submitRow() + '</form>';
@@ -79,7 +83,7 @@ export function taskDayForm(d, weekTasks, date, settings) {
   const base = d || { taskWeekId: weekTasks[0] ? weekTasks[0].id : '', name: '', desc: '', start: '', end: '' };
   const parent = d ? weekTasks.find((w) => w.id === d.taskWeekId) : weekTasks[0];
   const pick = d ? '<div class="muted" style="margin-bottom:8px">Kế thừa từ nhiệm vụ tuần: <b>' + esc((parent || {}).name || '') + '</b></div><input type="hidden" name="taskWeekId" value="' + esc(d.taskWeekId) + '">' : F('Kế thừa từ nhiệm vụ tuần', '<select name="taskWeekId" data-fill>' + opts(weekTasks.map((w) => [w.id, GROUPS[w.group] + ': ' + w.name]), base.taskWeekId) + '</select>', 'Chỉ liên kết với cấp trên. Tên, mô tả, ngày và giờ bạn tự nhập, hoặc bấm nút để lấy mô tả và giờ từ cấp trên.');
-  return '<form>' + pick + (d ? '' : inheritBox(parent, 'Lấy mô tả và giờ từ cấp trên')) + F('Tên việc', inp('name', base.name, 'Để trống thì dùng tên nhiệm vụ tuần' + (parent ? ': ' + parent.name : '')), 'Không bắt buộc.') + F('Mô tả', area('desc', base.desc, 3, 'Việc này cần làm gì (chỉ hiện khi bấm vào việc)')) +
+  return '<form>' + pick + (d ? '' : inheritBox(parent, 'Lấy mô tả và giờ từ cấp trên')) + F('Tên việc', inp('name', base.name, 'Để trống thì dùng tên nhiệm vụ tuần' + (parent ? ': ' + parent.name : '')), 'Không bắt buộc.') + F('Mô tả', area('desc', base.desc, 3, 'Việc này cần làm gì (chỉ hiện khi bấm vào việc)')) + priField(d ? base.priority : (parent || {}).priority) +
     F('Ngày', '<input type="date" name="date" value="' + esc((d && d.date) || date) + '">') + '<div class="two">' + F('Bắt đầu', timeIn('start', base.start)) + F('Kết thúc', timeIn('end', base.end)) + '</div><div class="muted" data-info></div>' + submitRow() + '</form>';
 }
 

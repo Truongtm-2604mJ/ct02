@@ -7,7 +7,7 @@ import { carryOver } from '../autofill.js';
 import * as propose from './propose.js';
 import { route } from '../router.js';
 import { delegate, toast, alertBox } from './dom.js';
-import { frame, scoreBox, bar, gcls, scoreHelp } from './components.js';
+import { frame, scoreBox, bar, gcls, scoreHelp, priBadge, byTime } from './components.js';
 import * as forms from './forms.js';
 import * as blocks from './blocks.js';
 import * as qd from './quickdel.js';
@@ -40,10 +40,10 @@ export function render(root, app) {
   h += '<div class="paper"><h2>Nhiệm vụ tuần</h2>';
   if (tws.length) h += qd.bar(app, cy.closed);
   for (const g of ['company', 'personal']) {
-    const list = tws.filter((t) => t.group === g);
+    const list = tws.filter((t) => t.group === g).sort(byTime);
     h += frame(g, list.length ? list.map((t) => {
       const p = taskProgress(store, 'taskWeek', t.id), steps = t.steps.length ? ' · bước ' + t.steps.filter((s) => s.done).length + '/' + t.steps.length : '';
-      return qd.row('<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b>' + (parent12(store, t) ? ' <span class="muted" style="font-size:12px">· ' + esc(parent12(store, t)) + '</span>' : '') + '<span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>', qd.tools(app, 'taskWeek', t.id, cy.closed));
+      return qd.row('<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + priBadge(t.priority) + ' ' + esc(t.name) + '</b>' + (parent12(store, t) ? ' <span class="muted" style="font-size:12px">· ' + esc(parent12(store, t)) + '</span>' : '') + '<span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>', qd.tools(app, 'taskWeek', t.id, cy.closed));
     }).join('') : '<div class="empty">Chưa có nhiệm vụ tuần.</div>');
   }
   const co = carryOver(store, cy.id, w);
@@ -94,17 +94,17 @@ export function openWeekForm(app, existing, cands, w) {
       onSubmit: async (v) => {
         const prev = existing ? new Map(existing.steps.map((s) => [s.text, s])) : new Map();
         const steps = String(v.steps || '').split('\n').map((x) => x.trim()).filter(Boolean).map((t) => ({ id: prev.get(t) ? prev.get(t).id : undefined, text: t, done: prev.get(t) ? prev.get(t).done : false }));
-        store.saveTaskWeek({ id: existing && existing.id, task12Id: v.task12Id, week: w, name: v.name, desc: v.desc, steps, days: (v.days || []).map(Number), start: v.start, end: v.end });
+        store.saveTaskWeek({ id: existing && existing.id, task12Id: v.task12Id, week: w, name: v.name, desc: v.desc, priority: v.priority, steps, days: (v.days || []).map(Number), start: v.start, end: v.end });
         toast('Đã lưu nhiệm vụ tuần'); app.sheet.back(); app.refresh();
       }
     });
     const sel = form.elements.task12Id;
     const parentOf = () => cands.find((x) => x.id === form.elements.task12Id.value);
-    const showParent = () => { const t = parentOf(), h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(t); if (t && !form.elements.name.value) form.elements.name.placeholder = 'vd ' + t.name; };
+    const showParent = () => { const t = parentOf(), h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(t); if (t && !form.elements.name.value) form.elements.name.placeholder = 'vd ' + t.name; if (t && !existing) forms.setPri(form, t.priority); };
     if (!existing && sel && sel.tagName === 'SELECT') sel.addEventListener('change', showParent);
     form.querySelector('[data-act=inherit]').addEventListener('click', () => {
       const t = parentOf(); if (!t) return;
-      form.elements.name.value = t.name; form.elements.desc.value = t.desc || ''; form.elements.start.value = t.start; form.elements.end.value = t.end;
+      form.elements.name.value = t.name; form.elements.desc.value = t.desc || ''; forms.setPri(form, t.priority); form.elements.start.value = t.start; form.elements.end.value = t.end;
       form.querySelectorAll('[name=days]').forEach((cb) => { const on = t.days.includes(+cb.value) && !cb.disabled; cb.checked = on; cb.parentNode.querySelector('button').classList.toggle('on', on); });
       form.elements.start.dispatchEvent(new Event('input', { bubbles: true }));
     });

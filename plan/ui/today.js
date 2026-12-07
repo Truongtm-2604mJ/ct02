@@ -78,12 +78,12 @@ function addDaily(app, group) {
     body.innerHTML = '<div class="pl"><p class="muted">' + esc(dateLabel(date)) + ' · ' + GROUPS[group] + ' ' + tip('Việc ngày thuộc một nhiệm vụ tuần.') + '</p>' + forms.taskDayForm(null, wts, date, app.settings()) + '</div>';
     const form = forms.mount(body, {
       settings: app.settings(),
-      onSubmit: async (v) => { store.saveTaskDay({ taskWeekId: v.taskWeekId, name: v.name, desc: v.desc, date: v.date, start: v.start, end: v.end }); app.sheet.close(true); app.refresh(); toast('Đã thêm việc'); },
+      onSubmit: async (v) => { store.saveTaskDay({ taskWeekId: v.taskWeekId, name: v.name, desc: v.desc, priority: v.priority, date: v.date, start: v.start, end: v.end }); app.sheet.close(true); app.refresh(); toast('Đã thêm việc'); },
       onChange: (f, v) => { /* giữ giờ do người dùng sửa */ }
     });
     const sel = form.elements.taskWeekId, parentOf = () => wts.find((x) => x.id === sel.value);
-    const showParent = () => { const h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(parentOf()); };
+    const showParent = () => { const h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(parentOf()); if (parentOf()) forms.setPri(form, parentOf().priority); };
     if (sel && sel.tagName === 'SELECT') sel.addEventListener('change', showParent);
-    form.querySelector('[data-act=inherit]').addEventListener('click', () => { const t = parentOf(); if (!t) return; form.elements.desc.value = t.desc || ''; form.elements.start.value = t.start; form.elements.end.value = t.end; form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); });
+    form.querySelector('[data-act=inherit]').addEventListener('click', () => { const t = parentOf(); if (!t) return; form.elements.desc.value = t.desc || ''; forms.setPri(form, t.priority); form.elements.start.value = t.start; form.elements.end.value = t.end; form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); });
   }, 'form');
 }
