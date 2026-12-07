@@ -150,7 +150,14 @@ const sameTables = (a, b) => {
 export const textHash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + ':' + s.length; };
 const SCRIPT_LITE = '2026-12-08';   // script từ bản này: có hành động digest, nhận gói nén, giữ bản sao lưu cũ khi app không gửi
 const SCRIPT_SLIM = '2026-12-07';   // script từ bản này trở đi nhận gói gửi rút gọn (không kèm bản sao lưu khi không đổi)
-export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn, opts) {
+/**
+ * Tạo hàm đồng bộ cho một nhóm dữ liệu. cfg: { merge(store, pulled, base, now), names, derived(store, today), guide(), layout, lite, slim }.
+ * Kế hoạch dùng cấu hình mặc định bên dưới; Chi tiêu dùng cấu hình riêng (chi/sync.js).
+ */
+export function makeSyncNow(cfg) {
+  const EDIT_SHEETS = cfg.names, LAYOUT = cfg.layout, SCRIPT_LITE = cfg.lite, SCRIPT_SLIM = cfg.slim, buildDerived = cfg.derived, guideRows = cfg.guide || (() => undefined);
+  const merge = cfg.merge;
+  return async function syncNow(store, conn, todayYmd, fetchFn, sleepFn, opts) {
   opts = opts || {};
   const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let busy = 0;
@@ -214,7 +221,10 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn, opts) {
       report.changedPhone = changed; return report;
     }
   } catch (e) { store.markSyncError(e.message); throw e; }
+  };
 }
+export const syncNow = makeSyncNow({ merge: (st, p, b, now) => merge(st, p, b, now), names: EDIT_SHEETS, derived: (st, t) => buildDerived(st, t), guide: () => guideRows(), layout: LAYOUT, lite: SCRIPT_LITE, slim: SCRIPT_SLIM });
+export { call };
 /** Hoàn tác thay đổi mà lần đồng bộ gần nhất đã nhận về máy. */
 export async function undoLastSync(store) {
   const sf = store.getSafety(); if (!sf) throw new Error('Chưa có gì để hoàn tác.');

@@ -67,13 +67,13 @@ function colorOf(v) {
 }
 
 // ---------- nhãn tham chiếu (cột tên mục cha) ----------
-const L = {
+const PLAN_L = {
   cycle: (st, id) => { const c = st.cycle(id); return c ? c.name : ''; },
   goal: (st, id) => { const g = st.goal(id); return g ? L.cycle(st, g.cycleId) + ' / ' + g.name : ''; },
   task12: (st, id) => { const t = st.task12(id); return t ? L.cycle(st, t.cycleId) + ' / ' + t.name : ''; },
   taskWeek: (st, id) => { const w = st.taskWeek(id); return w ? L.cycle(st, w.cycleId) + ' / Tuần ' + w.week + ' / ' + w.name : ''; }
 };
-const LISTERS = {
+const PLAN_LISTERS = {
   cycle: (st) => st.cycles().map((c) => c.id),
   goal: (st) => st.cycles().flatMap((c) => st.goals(c.id).map((g) => g.id)),
   task12: (st) => st.tasks12().map((t) => t.id),
@@ -237,6 +237,8 @@ export const TABLES = [
   }
 ];
 export const EDIT_SHEETS = TABLES.map((t) => t.sheet);
+const PLAN_TABLES = TABLES;
+const L = PLAN_L, LISTERS = PLAN_LISTERS;
 export const headersOf = (T) => [COL_ID].concat(T.cols.map((c) => c.h), [COL_DEL, COL_STAMP, COL_NOTE]);
 const cmpCols = (T) => T.cols.map((c, i) => (c.ro ? -1 : i)).filter((i) => i >= 0);
 const vec = (T, cells) => cmpCols(T).map((i) => norm(cells[i]));
@@ -264,7 +266,9 @@ function readTable(T, raw) {
  * Gộp bảng Sheet vào kho trong máy rồi dựng các bảng để gửi lại.
  * pulled: { tables: { [tên sheet]: { headers, rows } }, at }. base: mốc lần trước (hoặc null).
  */
-export function merge(store, pulled, base, nowIso) {
+export function merge(store, pulled, base, nowIso, defs) {
+  // defs: bảng và nhãn của một nhóm dữ liệu khác (Chi tiêu dùng chung phần gộp này). Không có thì là Kế hoạch.
+  const TABLES = (defs && defs.tables) || PLAN_TABLES, L = (defs && defs.labels) || PLAN_L, LISTERS = (defs && defs.listers) || PLAN_LISTERS, sortFor = (defs && defs.sortFor) || planSort;
   const rep = { fromSheet: 0, created: 0, deleted: 0, toSheet: 0, overwrittenPhone: 0, overwrittenSheet: 0, rejected: [], ignoredSheets: [] };
   const rejected = {}; TABLES.forEach((T) => { rejected[T.key] = []; });
   const sheet = {}; TABLES.forEach((T) => { sheet[T.key] = readTable(T, pulled.tables && pulled.tables[T.sheet]); if (sheet[T.key].ignored) rep.ignoredSheets.push(T.sheet); });
@@ -347,9 +351,9 @@ export function merge(store, pulled, base, nowIso) {
   rep.changedPhone = changes.n;
   return { tables: out, base: newBase, report: rep };
 }
-function tryId(T, row, soft) { try { return T.idFromRow(row.obj); } catch (e) { return soft ? (norm(row.obj[COL_ID]) === '' ? '' : null) : ''; } }
+export function tryId(T, row, soft) { try { return T.idFromRow(row.obj); } catch (e) { return soft ? (norm(row.obj[COL_ID]) === '' ? '' : null) : ''; } }
 
-function sortFor(T, recs) {
+function planSort(T, recs) {
   switch (T.key) {
     case 'cycles': return sortBy(recs, 'start');
     case 'notes': return sortBy(recs, 'id');

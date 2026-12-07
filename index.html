@@ -106,7 +106,19 @@
     <textarea id="code" rows="4" placeholder="Dán mã từ menu Chi tiêu → Mã kết nối cho điện thoại" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
     <button class="big dark" id="connect" type="button">Kết nối</button>
     <div id="cMsg" role="status"></div>
-    <div class="hint">Chưa kết nối vẫn nhập được; các khoản sẽ được lưu trong máy và gửi sau khi bạn kết nối.</div>
+    <div class="hint" id="oldHint">Chưa kết nối vẫn nhập được; các khoản sẽ được lưu trong máy và gửi sau khi bạn kết nối.</div>
+    <div id="chiBox" style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px">
+      <label for="code2" id="code2Label">Chi tiêu mới: mã kết nối Sheet "Chi tiêu"</label>
+      <div class="hint" id="chiIntro" style="margin:2px 0 8px">Lưu trong máy (dùng được khi mất mạng) và đồng bộ hai chiều với Google Sheet Chi tiêu mới, giống Kế hoạch. Lấy mã ở menu Chi tiêu → Mã kết nối của Sheet mới.</div>
+      <textarea id="code2" rows="3" placeholder="https://script.google.com/macros/s/.../exec#khóa" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="btnrow" style="display:flex;gap:8px;margin-top:8px">
+        <button class="big dark" id="chiSwitch" type="button">Chuyển sang Chi tiêu mới</button>
+        <button class="big dark hide" id="chiSync" type="button">⟳ Đồng bộ ngay</button>
+      </div>
+      <div id="chiMsg" role="status"></div>
+      <div class="hint" id="chiState"></div>
+      <button class="small hide" id="chiOff" type="button" style="margin-top:8px">Quay lại cách cũ (script cũ)</button>
+    </div>
   </div>
 
   <div id="subbar"></div>
@@ -433,6 +445,17 @@ function newId() {
   return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
 }
 var core = makeCore(window.localStorage, function (u, o) { return fetch(u, o); }, newId);
+// Chi tiêu bản mới (lưu trong máy, đồng bộ hai chiều với Sheet mới): mọi lời gọi chuyển sang bộ xử lý trong máy (chi/main.js).
+var CHI_LOCAL = localStorage.getItem('ct.mode') === 'local';
+var chiReady = new Promise(function (r) { window.__chiResolve = r; });
+(function () {
+  var netCall = core.call, netConn = core.getConn;
+  core.call = async function (action, payload) {
+    if (CHI_LOCAL) { await chiReady; return window.ChiLocal.call(action, payload); }
+    return netCall(action, payload);
+  };
+  core.getConn = function () { return CHI_LOCAL ? { local: true } : netConn(); };
+})();
 var $ = function (id) { return document.getElementById(id); };
 var cat = '', income = false, xfer = false, xdir = 'VTM>VCB', acct = 'VTM', acctAuto = true, weeksSel = 4, nameEdited = false;
 
@@ -486,6 +509,11 @@ $('amount').oninput = function () {
 };
 
 function renderNet() {
+  if (CHI_LOCAL) {
+    var st = window.ChiLocal ? window.ChiLocal.state() : null, nn = $('net');
+    nn.textContent = !st || !st.ready ? 'Đang mở…' : !st.conn ? 'Chưa nối Sheet' : st.syncing ? 'Đang đồng bộ' : st.error ? 'Lỗi đồng bộ' : st.dirty ? 'Chưa đồng bộ' : 'Đã đồng bộ';
+    nn.className = 'pill ' + (st && st.conn && !st.error && !st.dirty ? 'on' : 'off'); renderChiState(); return;
+  }
   var n = $('net'), on = navigator.onLine !== false, conn = core.getConn();
   n.textContent = !conn ? 'Chưa kết nối' : (on ? 'Online' : 'Offline');
   n.className = 'pill ' + (!conn ? 'off' : (on ? 'on' : 'off'));
@@ -641,6 +669,59 @@ $('connect').onclick = async function () {
   renderNet();
 };
 
+// ---- Chi tiêu mới: kết nối, chuyển, đồng bộ ----
+function renderChiState() {
+  if (!$('chiState')) return;
+  show($('chiSwitch'), !CHI_LOCAL); show($('chiSync'), CHI_LOCAL); show($('chiOff'), CHI_LOCAL);
+  show($('oldHint'), !CHI_LOCAL); show($('connLabel'), !CHI_LOCAL); show($('code'), !CHI_LOCAL); show($('connect'), !CHI_LOCAL);
+  if (!CHI_LOCAL || !window.ChiLocal) { $('chiState').textContent = ''; return; }
+  var st = window.ChiLocal.state(), rp = st.report;
+  $('code2Label').textContent = st.conn ? 'Mã kết nối Sheet Chi tiêu (đang dùng một mã, dán mã mới để thay)' : 'Mã kết nối Sheet Chi tiêu';
+  $('chiState').textContent = (st.lastPushAt ? 'Đồng bộ lần cuối: ' + new Date(st.lastPushAt).toLocaleString('vi-VN') + '. ' : 'Chưa đồng bộ lần nào. ') +
+    (st.dirty ? 'Có thay đổi chưa gửi. ' : '') + (rp && rp.rejected ? rp.rejected + ' dòng trên Sheet bị từ chối (xem cột "Ghi chú đồng bộ"). ' : '') + (st.error ? 'Lỗi: ' + st.error : '');
+}
+// renderNet là hàm toàn cục (window.renderNet), chi/main.js gọi được trực tiếp
+window.chiAfterSync = function () { lastAll = 0; refreshAll(true); renderNet(); };
+$('chiSwitch').onclick = async function () {
+  var code = $('code2').value.trim(); if (!code) return say('chiMsg', 'Dán mã kết nối của Sheet Chi tiêu mới', 'bad');
+  if (!window.ChiLocal) return say('chiMsg', 'App đang khởi động, thử lại sau vài giây', 'bad');
+  if (core.pendingCount() && !CHI_LOCAL) say('chiMsg', 'Có ' + core.pendingCount() + ' khoản đang chờ gửi: sẽ được chuyển sang dữ liệu mới.', 'warn');
+  var b = this; b.disabled = true; say('chiMsg', 'Đang tải dữ liệu từ Sheet mới về máy… (có thể mất 1 phút)', '');
+  try {
+    var r = await window.ChiLocal.switchOn(code);
+    say('chiMsg', 'Đã chuyển: ' + r.counts.entries + ' khoản, ' + r.counts.periods + ' kỳ. Đang mở lại…', 'ok');
+    setTimeout(function () { location.reload(); }, 900);
+  } catch (e) { say('chiMsg', e.message, 'bad'); b.disabled = false; }
+};
+$('chiSync').onclick = async function () {
+  var code = $('code2').value.trim(), b = this; b.disabled = true;
+  try {
+    if (code) { say('chiMsg', 'Đang kiểm tra mã…', ''); await window.ChiLocal.setConn(code); $('code2').value = ''; }
+    say('chiMsg', 'Đang đồng bộ…', '');
+    var r = await window.ChiLocal.syncNow(true);
+    say('chiMsg', 'Đã đồng bộ' + (r && r.changedPhone ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' : '') + (r && r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : '') + '.', r && r.rejected.length ? 'warn' : 'ok');
+  } catch (e) { say('chiMsg', e.message, 'bad'); }
+  b.disabled = false; renderChiState();
+};
+$('chiOff').onclick = function () {
+  if (!confirm('Quay lại gửi thẳng script cũ? Dữ liệu Chi tiêu trong máy vẫn được giữ, có thể chuyển lại sau.')) return;
+  window.ChiLocal.switchOff(); location.reload();
+};
+// Chữ trên giao diện cho chế độ mới (không còn sheet tuần, sheet Lương)
+if (CHI_LOCAL) (function () {
+  var T = function (sel, text) { var el = document.querySelector(sel); if (el) el.innerHTML = text; };
+  T('#tab-thang .step b', 'Bước 1 · Kỳ mới');
+  T('#tab-thang .step .hint', 'App tự tạo kỳ khi sang tháng (Thứ 2 gần ngày 5, dài 4–5 tuần). Chỉ cần dùng mục này khi muốn đổi ngày bắt đầu hoặc số tuần.');
+  T('label[for=nStart]', 'Thứ 2 đầu tiên của kỳ'); T('label[for=nName]', 'Tên kỳ (tự đặt theo tháng)'); $('nName').readOnly = true;
+  T('#newBox .chk ~ .hint', ''); var h = document.querySelector('#newBox label + .hint'); if (h) h.textContent = 'Số còn lại cuối kỳ trước tự nối sang kỳ mới. Bỏ chọn lọ nào thì lọ đó bắt đầu từ 0.';
+  $('create').textContent = 'Tạo kỳ';
+  document.querySelectorAll('#newBox > .hint, #fNewBox .hint').forEach(function (x) { if (/Cần có mạng/.test(x.textContent)) x.style.display = 'none'; });
+  var sh = document.querySelector('#salBox > .hint'); if (sh) sh.textContent = 'Ghi một khoản thu (mục Lương) vào Nhật ký, vào tháng đã chọn.';
+  var qh = document.querySelector('#tab-quy .hint'); if (qh) qh.textContent = 'Mỗi quỹ quản lý tách biệt, không tính vào các lọ. Đồng bộ lên trang Quỹ và Giao dịch quỹ của Sheet.';
+  document.querySelectorAll('label').forEach(function (l) { if (l.textContent === 'Lịch sử trên Google Sheets') l.textContent = 'Lịch sử'; });
+})();
+renderChiState();
+
 // ---- Tạo sheet tuần mới ----
 function ms(s) { var p = s.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }
 function dm(t) { var d = new Date(t); return d.getUTCDate() + '/' + (d.getUTCMonth() + 1); }
@@ -710,7 +791,7 @@ function renderSrv(note) {
     if (voided) rw.className += ' dim';
     l.appendChild(rw);
   });
-  $('sAt').textContent = (note || '') + 'Cập nhật ' + new Date(d.at).toLocaleString('vi-VN') + '. ✓ đã vào bảng, ⏳ đang chờ, ⚠ lỗi, ↩ đã hủy. Hủy = trừ ngược đúng ô đã ghi (muốn sửa: hủy rồi nhập lại).';
+  $('sAt').textContent = (note || '') + 'Cập nhật ' + new Date(d.at).toLocaleString('vi-VN') + (CHI_LOCAL ? '. Hủy = xóa khoản này (muốn sửa: hủy rồi nhập lại, hoặc sửa ở trang Nhật ký của Sheet).' : '. ✓ đã vào bảng, ⏳ đang chờ, ⚠ lỗi, ↩ đã hủy. Hủy = trừ ngược đúng ô đã ghi (muốn sửa: hủy rồi nhập lại).');
 }
 async function refreshSrv() {
   if (!core.getConn()) { renderSrv(); return; }
@@ -758,7 +839,7 @@ function renderBal(note) {
     }
   });
   $('bWarn').innerHTML = ''; warns.forEach(function (w) { var x = document.createElement('div'); x.className = 'warn'; x.textContent = '⚠ ' + w; $('bWarn').appendChild(x); });
-  if (d.lo4 !== null && d.lo4 !== undefined) add('Lọ 4 DH (sheet Lương)', d.lo4);
+  if (d.lo4 !== null && d.lo4 !== undefined) add(CHI_LOCAL ? 'Lọ 4 DH' : 'Lọ 4 DH (sheet Lương)', d.lo4);
   var pend = core.queue().length;
   $('bAt').textContent = (note || '') + 'Theo ' + d.sheet + ', cập nhật ' + new Date(d.at).toLocaleString('vi-VN') + '.' + (pend ? ' Có ' + pend + ' khoản chờ gửi chưa tính vào số dư.' : '');
 }
@@ -1114,5 +1195,6 @@ if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNat
 </script>
 <script type="module" src="plan/appearance.js"></script>
 <script type="module" src="plan/main.js"></script>
+<script type="module" src="chi/main.js"></script>
 </body>
 </html>

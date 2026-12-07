@@ -246,3 +246,34 @@ for (const [vi, en] of [['Công ty', 'Work'], ['Cá nhân', 'Personal']]) for (c
 
 EN['Lưu file sao lưu'] = 'Save backup file'; EN['Không tạo được file:'] = 'Could not create the file:';
 EN[', bỏ qua bảng thiếu cột:'] = ', skipped tables with missing columns:'; EN['bỏ qua bảng thiếu cột:'] = 'skipped tables with missing columns:'; EN['(bảng đó trên Sheet được giữ nguyên)'] = '(those tables on the Sheet were left untouched)';
+
+// ----- Chi tiêu mới (lưu trong máy, đồng bộ Sheet mới) -----
+Object.assign(EN, {
+  'Chi tiêu mới: mã kết nối Sheet "Chi tiêu"': 'New Spending: connection code of the Spending Sheet',
+  'https://script.google.com/macros/s/.../exec#khóa': 'https://script.google.com/macros/s/.../exec#key', '⟳ Đồng bộ ngay': '⟳ Sync now',
+  'Lưu trong máy (dùng được khi mất mạng) và đồng bộ hai chiều với Google Sheet Chi tiêu mới, giống Kế hoạch. Lấy mã ở menu Chi tiêu → Mã kết nối của Sheet mới.': 'Stored on the phone (works offline) and synced both ways with the new Spending Google Sheet, like Planning. Get the code from the menu of the new Sheet → Connection code.',
+  'Chuyển sang Chi tiêu mới': 'Switch to new Spending', 'Quay lại cách cũ (script cũ)': 'Go back to the old way (old script)',
+  'Mã kết nối Sheet Chi tiêu (đang dùng một mã, dán mã mới để thay)': 'Spending Sheet connection code (one is in use; paste a new one to replace it)', 'Mã kết nối Sheet Chi tiêu': 'Spending Sheet connection code',
+  'Đang mở…': 'Opening…', 'Chưa nối Sheet': 'No Sheet', 'Đang đồng bộ': 'Syncing', 'Lỗi đồng bộ': 'Sync error', 'Chưa đồng bộ': 'Not synced', 'Đã đồng bộ': 'Synced',
+  'Dán mã kết nối của Sheet Chi tiêu mới': 'Paste the connection code of the new Spending Sheet', 'App đang khởi động, thử lại sau vài giây': 'The app is starting, try again in a few seconds',
+  'Đang tải dữ liệu từ Sheet mới về máy… (có thể mất 1 phút)': 'Downloading data from the new Sheet… (may take a minute)', 'Đang kiểm tra mã…': 'Checking the code…', 'Đang đồng bộ…': 'Syncing…',
+  'Đã chuyển: # khoản, # kỳ. Đang mở lại…': 'Switched: #1 items, #2 periods. Reopening…',
+  'Chưa đồng bộ lần nào.': 'Never synced.', 'Có thay đổi chưa gửi.': 'There are unsent changes.',
+  'Bước 1 · Kỳ mới': 'Step 1 · New period',
+  'App tự tạo kỳ khi sang tháng (Thứ 2 gần ngày 5, dài 4–5 tuần). Chỉ cần dùng mục này khi muốn đổi ngày bắt đầu hoặc số tuần.': 'The app creates a new period each month by itself (the Monday nearest the 5th, 4–5 weeks long). Use this only to change the start date or the number of weeks.',
+  'Thứ 2 đầu tiên của kỳ': 'First Monday of the period', 'Tên kỳ (tự đặt theo tháng)': 'Period name (set from the month)',
+  'Số còn lại cuối kỳ trước tự nối sang kỳ mới. Bỏ chọn lọ nào thì lọ đó bắt đầu từ 0.': 'What is left at the end of the last period carries over. Untick a jar to start it from 0.',
+  'Tạo kỳ': 'Create period', 'Ghi một khoản thu (mục Lương) vào Nhật ký, vào tháng đã chọn.': 'Records an income item (Salary) in the Log, in the chosen month.',
+  'Mỗi quỹ quản lý tách biệt, không tính vào các lọ. Đồng bộ lên trang Quỹ và Giao dịch quỹ của Sheet.': 'Each fund is kept separately and not counted in the jars. Synced to the Funds and Fund transactions pages of the Sheet.',
+  'Lịch sử': 'History', 'Lọ 4 DH': 'Jar 4 Long-term', 'Lọ 1 Cần thiết': 'Jar 1 Necessities', 'Lọ 2 Tự do': 'Jar 2 Free', 'Lọ 3 Giáo dục': 'Jar 3 Education', 'Lọ 5 GT': 'Jar 5 Giving',
+  'Đã lưu vào Nhật ký': 'Saved to the Log'
+});
+FRAG.unshift(
+  [/^Đồng bộ lần cuối: (.*?)\. /, 'Last sync: $1. '], [/Có thay đổi chưa gửi\. /, 'There are unsent changes. '],
+  [/(\d+) dòng trên Sheet bị từ chối \(xem cột "Ghi chú đồng bộ"\)\. /, '$1 Sheet rows were rejected (see the sync note column). '],
+  [/^Đã đồng bộ: nhận (\d+) thay đổi từ Sheet/, 'Synced: received $1 changes from the Sheet'], [/, (\d+) dòng bị từ chối/, ', $1 rows rejected'],
+  [/^Mã này không phải của Sheet Chi tiêu mới \(script trả về phiên bản "(.*)"\)\./, 'This code is not for the new Spending Sheet (the script reports version "$1").'],
+  [/^Đã tạo kỳ (\S+) \((\d+) tuần từ (\S+)\)\. Số dư các lọ tự nối từ kỳ trước\./, 'Created period $1 ($2 weeks from $3). Jar balances carry over from the last period.'],
+  [/^Đã tạo kỳ (\S+)\. /, 'Created period $1. '],
+  [/Hủy = xóa khoản này \(muốn sửa: hủy rồi nhập lại, hoặc sửa ở trang Nhật ký của Sheet\)\./, 'Cancel = delete this item (to fix it: cancel and enter again, or edit it on the Log page of the Sheet).']
+);
