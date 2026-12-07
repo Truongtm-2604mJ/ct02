@@ -21,16 +21,19 @@ export function proposeFill(store, cycleId, week, todayYmd) {
   const planned = []; // việc đề xuất trước đó, để phát hiện trùng giờ giữa các đề xuất
   for (const t12 of store.tasks12({ cycleId })) {
     if (!t12.active || week < t12.fromWeek || week > t12.toWeek) continue;
-    const tw = store.tasksWeek({ cycleId, week, task12Id: t12.id })[0] || null;
-    const src = tw || t12, weekKey = tw ? null : 'w:' + t12.id;
-    if (!tw) out.weekTasks.push({ key: weekKey, task12Id: t12.id, name: t12.name, group: t12.group, days: t12.days, start: t12.start, end: t12.end });
-    const haveDates = new Set(tw ? store.tasksDay({ taskWeekId: tw.id }).map((d) => d.date) : []);
-    for (const date of dates) {
-      if (date < from || haveDates.has(date) || !src.days.includes(weekday(date))) continue;
-      const clash = store.tasksDay({ date, group: t12.group }).filter((x) => overlap(src.start, src.end, x.start, x.end)).map((x) => x.name || (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác');
-      planned.filter((p) => p.date === date && p.group === t12.group && overlap(src.start, src.end, p.start, p.end)).forEach((p) => clash.push(p.name));
-      const item = { key: 'd:' + (tw ? tw.id : 'new:' + t12.id) + ':' + date, taskWeekId: tw ? tw.id : null, weekKey, task12Id: t12.id, name: src.name, group: t12.group, date, start: src.start, end: src.end, clash };
-      out.days.push(item); planned.push(item);
+    // Nhiệm vụ 12 tuần có thể có nhiều nhiệm vụ tuần nhỏ: gợi ý việc ngày cho từng cái; chưa có cái nào thì gợi ý tạo một cái theo nhiệm vụ 12 tuần.
+    const existing = store.tasksWeek({ cycleId, week, task12Id: t12.id });
+    for (const tw of (existing.length ? existing : [null])) {
+      const src = tw || t12, weekKey = tw ? null : 'w:' + t12.id;
+      if (!tw) out.weekTasks.push({ key: weekKey, task12Id: t12.id, name: t12.name, group: t12.group, days: t12.days, start: t12.start, end: t12.end });
+      const haveDates = new Set(tw ? store.tasksDay({ taskWeekId: tw.id }).map((d) => d.date) : []);
+      for (const date of dates) {
+        if (date < from || haveDates.has(date) || !src.days.includes(weekday(date))) continue;
+        const clash = store.tasksDay({ date, group: t12.group }).filter((x) => overlap(src.start, src.end, x.start, x.end)).map((x) => x.name || (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác');
+        planned.filter((p) => p.date === date && p.group === t12.group && overlap(src.start, src.end, p.start, p.end)).forEach((p) => clash.push(p.name));
+        const item = { key: 'd:' + (tw ? tw.id : 'new:' + t12.id) + ':' + date, taskWeekId: tw ? tw.id : null, weekKey, task12Id: t12.id, name: src.name, group: t12.group, date, start: src.start, end: src.end, clash };
+        out.days.push(item); planned.push(item);
+      }
     }
   }
   return out;

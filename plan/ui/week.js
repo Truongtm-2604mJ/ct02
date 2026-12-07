@@ -42,7 +42,7 @@ export function render(root, app) {
     const list = tws.filter((t) => t.group === g);
     h += frame(g, list.length ? list.map((t) => {
       const p = taskProgress(store, 'taskWeek', t.id), steps = t.steps.length ? ' · bước ' + t.steps.filter((s) => s.done).length + '/' + t.steps.length : '';
-      return qd.row('<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b><span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>', qd.tools(app, 'taskWeek', t.id, cy.closed));
+      return qd.row('<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b>' + (parent12(store, t) ? ' <span class="muted" style="font-size:12px">· ' + esc(parent12(store, t)) + '</span>' : '') + '<span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>', qd.tools(app, 'taskWeek', t.id, cy.closed));
     }).join('') : '<div class="empty">Chưa có nhiệm vụ tuần.</div>');
   }
   const co = carryOver(store, cy.id, w);
@@ -74,11 +74,14 @@ export function bind(root, app) {
   });
 }
 
+// Tên nhiệm vụ 12 tuần cha, chỉ khi khác tên nhiệm vụ tuần (để phân biệt nhiều nhiệm vụ nhỏ của cùng một nhiệm vụ lớn).
+const parent12 = (store, t) => { const p = store.task12(t.task12Id); return p && p.name !== t.name ? p.name : ''; };
+
 export function addWeekTask(app) {
   const { store } = app, { cy, w } = pick(app);
-  const have = new Set(store.tasksWeek({ cycleId: cy.id, week: w }).map((x) => x.task12Id));
-  const cands = store.tasks12({ cycleId: cy.id }).filter((t) => t.active && w >= t.fromWeek && w <= t.toWeek && !have.has(t.id));
-  if (!cands.length) { toast('Không còn nhiệm vụ 12 tuần nào cần thêm cho tuần ' + w + '.'); return; }
+  // Một nhiệm vụ 12 tuần có thể có nhiều nhiệm vụ tuần nhỏ trong cùng một tuần (như việc ngày thuộc nhiệm vụ tuần).
+  const cands = store.tasks12({ cycleId: cy.id }).filter((t) => t.active && w >= t.fromWeek && w <= t.toWeek);
+  if (!cands.length) { toast('Chưa có nhiệm vụ 12 tuần nào bao gồm tuần ' + w + '. Tạo ở tab 12 tuần.'); return; }
   openWeekForm(app, null, cands, w);
 }
 export function openWeekForm(app, existing, cands, w) {
