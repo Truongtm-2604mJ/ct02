@@ -49,7 +49,7 @@ function draw(app, body, level, id) {
     h += '<div class="paper"><h2>Việc ngày</h2>' + childList(children(store, 'taskWeek', id)) + '<div class="muted">Việc ngày được thêm ở tab Hôm nay.</div></div>';
   } else {
     const d = store.taskDay(id), tw = store.taskWeek(d.taskWeekId), locked = closedCy(d.cycleId);
-    h += '<div class="paper"><span class="tag">' + GROUPS[d.group] + '</span> <span class="tag">' + esc(dateLabel(d.date)) + '</span><h2 style="margin-top:6px">' + esc(tw ? tw.name : 'Việc ngày') + '</h2><div class="muted">' + d.start + '–' + d.end + ' · ' + d.slots + ' khối ' + st.slotMinutes + ' phút</div>' + (store.clashes(id).length ? '<div class="clash">Trùng giờ với: ' + esc(store.clashes(id).map((x) => (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác').join(', ')) + '. Bấm Sửa giờ / ngày để dời.</div>' : '') +
+    h += '<div class="paper"><span class="tag">' + GROUPS[d.group] + '</span> <span class="tag">' + esc(dateLabel(d.date)) + '</span><h2 style="margin-top:6px">' + esc(d.name || (tw ? tw.name : 'Việc ngày')) + '</h2>' + kv('Mô tả', d.desc) + '<div class="muted">' + d.start + '–' + d.end + ' · ' + d.slots + ' khối ' + st.slotMinutes + ' phút</div>' + (store.clashes(id).length ? '<div class="clash">Trùng giờ với: ' + esc(store.clashes(id).map((x) => x.name || (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác').join(', ')) + '. Bấm Sửa giờ / ngày để dời.</div>' : '') +
       '<div style="margin-top:8px">' + circles(d, !locked) + '</div><div class="muted">Chạm vòng tròn để tô khối giờ bạn đã dùng. Việc này không ảnh hưởng điểm.</div></div>';
     h += '<div class="paper"><h2>Đánh giá kết quả</h2><div class="muted" style="margin-bottom:6px">Chỉ 100% mới tính là hoàn thành.</div><div class="chips" data-pc>' + PERCENTS.map((p) => '<button type="button" data-act="pc" data-v="' + p + '" class="' + (d.percent === p ? 'on' : '') + '"' + (locked ? ' disabled' : '') + '>' + p + '%</button>').join('') + '</div>' +
       '<div class="fld2" style="margin-top:10px"><label>Feedback</label><textarea data-fb rows="3" style="font-family:inherit;font-size:15px"' + (locked ? ' disabled' : '') + ' placeholder="Làm được gì, chưa được gì, vì sao?">' + esc(d.feedback) + '</textarea></div>' +
@@ -81,7 +81,7 @@ function draw(app, body, level, id) {
 function editDay(app, id) {
   const { store } = app, d = store.taskDay(id);
   app.sheet.push('Sửa việc ngày', (body) => {
-    body.innerHTML = '<div class="pl">' + forms.taskDayForm(d, [], d.date, app.settings()) + '</div>';
-    forms.mount(body, { settings: app.settings(), onSubmit: async (v) => { store.saveTaskDay({ id: d.id, date: v.date, start: v.start, end: v.end }); app.sheet.back(); app.refresh(); app.sheet.refresh(); toast('Đã lưu'); } });
+    body.innerHTML = '<div class="pl">' + forms.taskDayForm(d, [store.taskWeek(d.taskWeekId)].filter(Boolean), d.date, app.settings()) + '</div>';
+    forms.mount(body, { settings: app.settings(), onSubmit: async (v) => { store.saveTaskDay({ id: d.id, name: v.name, desc: v.desc, date: v.date, start: v.start, end: v.end }); app.sheet.back(); app.refresh(); app.sheet.refresh(); toast('Đã lưu'); } });
   }, 'form');
 }

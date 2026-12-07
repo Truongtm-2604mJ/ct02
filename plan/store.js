@@ -233,9 +233,11 @@ export function createStore(adapter, opts = {}) {
     const slots = slotCount(d.start, d.end, S.settings().slotMinutes);
     let doneSlots = (old ? old.doneSlots : d.doneSlots || []).filter((i) => intIn(i, 0, slots - 1));
     if (d.doneSlots && old) doneSlots = d.doneSlots.filter((i) => intIn(i, 0, slots - 1));
-    const rec = Object.assign({ id: mk('nd', d.id, 'tasksDay'), percent: null, feedback: '', doneSlots: [] }, old || {}, { taskWeekId: tw.id, task12Id: tw.task12Id, goalId: tw.goalId, cycleId: tw.cycleId, group: tw.group, week: tw.week, date, start: d.start, end: d.end, slots, doneSlots: [...new Set(doneSlots)].sort((a, b) => a - b) });
+    const rec = Object.assign({ id: mk('nd', d.id, 'tasksDay'), percent: null, feedback: '', doneSlots: [], name: '', desc: '' }, old || {}, { name: d.name !== undefined ? str(d.name, 200) : (old ? old.name || '' : ''), desc: d.desc !== undefined ? str(d.desc, 4000) : (old ? old.desc || '' : ''), taskWeekId: tw.id, task12Id: tw.task12Id, goalId: tw.goalId, cycleId: tw.cycleId, group: tw.group, week: tw.week, date, start: d.start, end: d.end, slots, doneSlots: [...new Set(doneSlots)].sort((a, b) => a - b) });
     return put('tasksDay', rec);
   };
+  /** Tên hiển thị của việc ngày: tên riêng nếu có, không thì tên nhiệm vụ tuần. */
+  S.dayName = function (d, fallback) { if (d && d.name) return d.name; const w = d && T.tasksWeek.get(d.taskWeekId); return (w && w.name) || fallback || 'Việc'; };
   S.setSlot = function (id, idx, on) {
     const d = must('tasksDay', id, 'Không tìm thấy việc ngày.');
     if (!intIn(idx, 0, d.slots - 1)) fail('bad_slot', 'Vòng tròn không tồn tại.');

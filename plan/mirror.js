@@ -172,11 +172,11 @@ export const TABLES = [
     remove: (st, id) => st.remove('taskWeek', id)
   },
   {
-    key: 'tasksDay', sheet: 'Việc ngày', cols: [{ h: 'Nhiệm vụ tuần' }, { h: 'Mã nhiệm vụ tuần', id: true }, { h: 'Ngày' }, { h: 'Thứ', ro: true }, { h: 'Nhóm', ro: true }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Vòng đã tô' }, { h: 'Tổng vòng', ro: true }, { h: 'Đánh giá %' }, { h: 'Xong', ro: true }, { h: 'Feedback' }],
+    key: 'tasksDay', sheet: 'Việc ngày', cols: [{ h: 'Nhiệm vụ tuần' }, { h: 'Mã nhiệm vụ tuần', id: true }, { h: 'Tên' }, { h: 'Mô tả' }, { h: 'Ngày' }, { h: 'Thứ', ro: true }, { h: 'Nhóm', ro: true }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Vòng đã tô' }, { h: 'Tổng vòng', ro: true }, { h: 'Đánh giá %' }, { h: 'Xong', ro: true }, { h: 'Feedback' }],
     list: (st) => st.tasksDay(), get: (st, id) => st.taskDay(id),
-    cells: (d, st) => [L.taskWeek(st, d.taskWeekId), d.taskWeekId, d.date, WD_SHORT[(new Date(dayNum(d.date) * 864e5).getUTCDay() || 7)], GROUPS[d.group], d.start, d.end, slotsFmt(d.doneSlots), d.slots, d.percent == null ? '' : d.percent, d.percent === 100 ? 'Có' : '', d.feedback],
-    parse: (r, st, base) => { const pc = norm(r['Đánh giá %']); const p = pc === '' ? null : Number(pc.replace('%', '')); if (p !== null && ![0, 25, 50, 75, 100].includes(p)) bad('Đánh giá % phải là 0, 25, 50, 75 hoặc 100'); return { taskWeekId: resolve(st, 'taskWeek', r['Nhiệm vụ tuần'], r['Mã nhiệm vụ tuần'], base, 'nhiệm vụ tuần'), date: dateOf(r['Ngày'], 'Ngày'), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), doneSlots: slotsOf(r['Vòng đã tô']), percent: p, feedback: norm(r['Feedback']) }; },
-    save(st, f, id) { const d = st.saveTaskDay({ id, taskWeekId: f.taskWeekId, date: f.date, start: f.start, end: f.end, doneSlots: f.doneSlots }); return st.setEvaluation(d.id, f.percent, f.feedback); },
+    cells: (d, st) => [L.taskWeek(st, d.taskWeekId), d.taskWeekId, d.name || '', d.desc || '', d.date, WD_SHORT[(new Date(dayNum(d.date) * 864e5).getUTCDay() || 7)], GROUPS[d.group], d.start, d.end, slotsFmt(d.doneSlots), d.slots, d.percent == null ? '' : d.percent, d.percent === 100 ? 'Có' : '', d.feedback],
+    parse: (r, st, base) => { const pc = norm(r['Đánh giá %']); const p = pc === '' ? null : Number(pc.replace('%', '')); if (p !== null && ![0, 25, 50, 75, 100].includes(p)) bad('Đánh giá % phải là 0, 25, 50, 75 hoặc 100'); return { taskWeekId: resolve(st, 'taskWeek', r['Nhiệm vụ tuần'], r['Mã nhiệm vụ tuần'], base, 'nhiệm vụ tuần'), name: norm(r['Tên']), desc: norm(r['Mô tả']), date: dateOf(r['Ngày'], 'Ngày'), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), doneSlots: slotsOf(r['Vòng đã tô']), percent: p, feedback: norm(r['Feedback']) }; },
+    save(st, f, id) { const d = st.saveTaskDay({ id, taskWeekId: f.taskWeekId, name: f.name, desc: f.desc, date: f.date, start: f.start, end: f.end, doneSlots: f.doneSlots }); return st.setEvaluation(d.id, f.percent, f.feedback); },
     remove: (st, id) => st.remove('taskDay', id)
   },
   {

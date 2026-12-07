@@ -199,3 +199,14 @@ FRAG.unshift(
   [/Không khôi phục được \(trừ khi có bản sao lưu\)\. Tiếp tục\?/, 'This cannot be undone (unless you have a backup). Continue?'],
   [/(\d+) nhiệm vụ 12 tuần/g, '$1 12-week tasks'], [/(\d+) nhiệm vụ tuần/g, '$1 weekly tasks'], [/(\d+) việc ngày/g, '$1 daily items'], [/(\d+) mục tiêu/g, '$1 goals'], [/(\d+) khối thời gian/g, '$1 time blocks'], [/^Đã xóa (\d+) mục\. Có mục không xóa được: /, 'Deleted $1 items. Some could not be deleted: ']
 );
+
+// ----- Tên / Mô tả cho việc ngày -----
+Object.assign(EN, {
+  'Giờ ghi ở bên trái mỗi dòng. Ô đậm = đã đánh giá #%, ô nhạt = chưa xong.': 'The time is shown at the left of each row. A solid cell = rated #%, a pale cell = not done.',
+  'Tên việc': 'Task name', 'Không bắt buộc.': 'Optional.', 'Kế thừa từ mục tiêu': 'Inherit from goal',
+  'Lấy mô tả và giờ từ cấp trên': 'Take description and time from parent',
+  'Việc này cần làm gì (chỉ hiện khi bấm vào việc)': 'What this task involves (shown only when you open it)',
+  'Để trống thì dùng tên nhiệm vụ tuần': 'Leave empty to use the weekly task name',
+  'Chỉ liên kết với cấp trên. Tên, mô tả, ngày và giờ bạn tự nhập, hoặc bấm nút để lấy mô tả và giờ từ cấp trên.': 'This only links to the parent. Type the name, description, date and time yourself, or tap the button to take the description and time from the parent.'
+});
+FRAG.unshift([/Để trống thì dùng tên nhiệm vụ tuần: /, 'Leave empty to use the weekly task name: ']);

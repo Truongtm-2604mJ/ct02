@@ -19,7 +19,7 @@ export function dayTimeline(store, date, settings, nowMin) {
   const wkNo = cy ? weekOf(cy.start, date) : 0;
   const blocks = cy && wkNo >= 1 && wkNo <= WEEKS ? store.blocks({ cycleId: cy.id, week: wkNo }).filter((b) => b.days.includes(wd)) : [];
   const items = [].concat(
-    days.map((d) => ({ kind: 'day', id: d.id, name: names.get(d.taskWeekId) || 'Việc', start: d.start, end: d.end, group: d.group, percent: d.percent, clash: store.clashes(d.id).length > 0 })),
+    days.map((d) => ({ kind: 'day', id: d.id, name: d.name || names.get(d.taskWeekId) || 'Việc', start: d.start, end: d.end, group: d.group, percent: d.percent, clash: store.clashes(d.id).length > 0 })),
     blocks.map((b) => ({ kind: 'block', id: b.id, name: b.name, start: b.start, end: b.end, color: BLOCK_COLORS[b.color] || BLOCK_COLORS.blue }))
   ).sort((a, b) => toMin(a.start) - toMin(b.start) || toMin(a.end) - toMin(b.end));
   if (!items.length) return '<div class="empty">Ngày này chưa có việc hay khối thời gian nào.</div>';
@@ -57,13 +57,13 @@ export function weekTimeline(store, cy, week, todayYmd) {
     h += '<div class="tl-row"><span class="tl-lab" title="' + esc(tw.name) + '">' + esc(tw.name) + '<small>' + range(tw) + '</small></span><div class="tl-track tl-wk">' + dates.map((d) => {
       const x = mine.get(d); if (!x) return '<span class="tl-cell"></span>';
       const cls = (tw.group === 'company' ? 'co' : 'pe') + (x.percent === 100 ? ' done' : x.percent != null ? ' part' : '') + (store.clashes(x.id).length ? ' clash' : '');
-      return '<span class="tl-cell"><a class="tl-bar ' + cls + '" data-act="open" data-level="taskDay" data-id="' + esc(x.id) + '"><b>' + esc(x.start) + '</b></a></span>';
+      return '<span class="tl-cell"><a class="tl-bar ' + cls + '" data-act="open" data-level="taskDay" data-id="' + esc(x.id) + '" title="' + esc(x.start) + '–' + esc(x.end) + '"></a></span>';
     }).join('') + '</div></div>';
   }
   for (const b of blocks) {
-    h += '<div class="tl-row"><span class="tl-lab" title="' + esc(b.name) + '">' + esc(b.name) + '<small>' + range(b) + '</small></span><div class="tl-track tl-wk">' + dates.map((d, i) => b.days.includes(i + 1) ? '<span class="tl-cell"><a class="tl-bar blk" style="background:' + (BLOCK_COLORS[b.color] || BLOCK_COLORS.blue) + '" data-act="editblock" data-id="' + esc(b.id) + '"><b>' + esc(b.start) + '</b></a></span>' : '<span class="tl-cell"></span>').join('') + '</div></div>';
+    h += '<div class="tl-row"><span class="tl-lab" title="' + esc(b.name) + '">' + esc(b.name) + '<small>' + range(b) + '</small></span><div class="tl-track tl-wk">' + dates.map((d, i) => b.days.includes(i + 1) ? '<span class="tl-cell"><a class="tl-bar blk" style="background:' + (BLOCK_COLORS[b.color] || BLOCK_COLORS.blue) + '" data-act="editblock" data-id="' + esc(b.id) + '" title="' + esc(b.start) + '–' + esc(b.end) + '"></a></span>' : '<span class="tl-cell"></span>').join('') + '</div></div>';
   }
-  return h + '</div>' + legend(LEG_GROUPS.concat([['#6b7280', 'Khối thời gian (màu riêng)']])) + '<div class="muted sm">Số trong mỗi ô là giờ bắt đầu. Ô đậm = đã đánh giá 100%, ô nhạt = chưa xong.</div>';
+  return h + '</div>' + legend(LEG_GROUPS.concat([['#6b7280', 'Khối thời gian (màu riêng)']])) + '<div class="muted sm">Giờ ghi ở bên trái mỗi dòng. Ô đậm = đã đánh giá 100%, ô nhạt = chưa xong.</div>';
 }
 
 /** Cả 12 tuần: cột là 12 tuần, mỗi nhiệm vụ 12 tuần một thanh từ tuần bắt đầu đến tuần kết thúc, đậm dần theo số việc đã xong. */

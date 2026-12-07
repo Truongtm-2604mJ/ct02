@@ -38,7 +38,7 @@ export function render(root, app) {
   if (!inCycle) html += '<div class="hl">Ngày này nằm ngoài chu kỳ "' + esc(cy.name) + '". Bạn vẫn ghi chú được, nhưng chưa thêm việc.</div>';
   for (const g of ['company', 'personal']) {
     const list = days.filter((d) => d.group === g);
-    html += frame(g, (list.length ? list.map((d) => qd.row(dayRow(d, names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => names.get(x.taskWeekId) || 'Việc khác')), qd.tools(app, 'taskDay', d.id, cy.closed))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
+    html += frame(g, (list.length ? list.map((d) => qd.row(dayRow(d, d.name || names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => x.name || names.get(x.taskWeekId) || 'Việc khác')), qd.tools(app, 'taskDay', d.id, cy.closed))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
   }
   const free = note.freeFrom || st.defaultFreeFrom;
   html += '<div class="notes"><h3>Ghi chú</h3><textarea data-note="notes" placeholder="Ý tưởng, vướng mắc, việc cần nhớ…">' + esc(note.notes) + '</textarea>' +
@@ -77,12 +77,12 @@ function addDaily(app, group) {
     body.innerHTML = '<div class="pl"><p class="muted">' + esc(dateLabel(date)) + ' · ' + GROUPS[group] + '. Việc ngày thuộc một nhiệm vụ tuần.</p>' + forms.taskDayForm(null, wts, date, app.settings()) + '</div>';
     const form = forms.mount(body, {
       settings: app.settings(),
-      onSubmit: async (v) => { store.saveTaskDay({ taskWeekId: v.taskWeekId, date: v.date, start: v.start, end: v.end }); app.sheet.close(true); app.refresh(); toast('Đã thêm việc'); },
+      onSubmit: async (v) => { store.saveTaskDay({ taskWeekId: v.taskWeekId, name: v.name, desc: v.desc, date: v.date, start: v.start, end: v.end }); app.sheet.close(true); app.refresh(); toast('Đã thêm việc'); },
       onChange: (f, v) => { /* giữ giờ do người dùng sửa */ }
     });
     const sel = form.elements.taskWeekId, parentOf = () => wts.find((x) => x.id === sel.value);
     const showParent = () => { const h = form.querySelector('[data-inh]'); if (h) h.innerHTML = forms.parentLine(parentOf()); };
     if (sel && sel.tagName === 'SELECT') sel.addEventListener('change', showParent);
-    form.querySelector('[data-act=inherit]').addEventListener('click', () => { const t = parentOf(); if (!t) return; form.elements.start.value = t.start; form.elements.end.value = t.end; form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); });
+    form.querySelector('[data-act=inherit]').addEventListener('click', () => { const t = parentOf(); if (!t) return; form.elements.desc.value = t.desc || ''; form.elements.start.value = t.start; form.elements.end.value = t.end; form.elements.start.dispatchEvent(new Event('input', { bubbles: true })); });
   }, 'form');
 }

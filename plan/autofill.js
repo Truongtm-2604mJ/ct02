@@ -27,7 +27,7 @@ export function proposeFill(store, cycleId, week, todayYmd) {
     const haveDates = new Set(tw ? store.tasksDay({ taskWeekId: tw.id }).map((d) => d.date) : []);
     for (const date of dates) {
       if (date < from || haveDates.has(date) || !src.days.includes(weekday(date))) continue;
-      const clash = store.tasksDay({ date, group: t12.group }).filter((x) => overlap(src.start, src.end, x.start, x.end)).map((x) => (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác');
+      const clash = store.tasksDay({ date, group: t12.group }).filter((x) => overlap(src.start, src.end, x.start, x.end)).map((x) => x.name || (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác');
       planned.filter((p) => p.date === date && p.group === t12.group && overlap(src.start, src.end, p.start, p.end)).forEach((p) => clash.push(p.name));
       const item = { key: 'd:' + (tw ? tw.id : 'new:' + t12.id) + ':' + date, taskWeekId: tw ? tw.id : null, weekKey, task12Id: t12.id, name: src.name, group: t12.group, date, start: src.start, end: src.end, clash };
       out.days.push(item); planned.push(item);
