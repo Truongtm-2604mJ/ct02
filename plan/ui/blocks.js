@@ -4,14 +4,16 @@ import { BLOCK_COLORS, BLOCK_SUGGEST, BLOCK_NAME_MAX } from '../schema.js';
 import { toast, confirmBox } from './dom.js';
 import { dayChips, weekOpts } from './components.js';
 import * as forms from './forms.js';
+import * as qd from './quickdel.js';
 
 const F = (label, html, hint) => '<div class="fld2"><label>' + label + '</label>' + html + (hint ? '<div class="muted">' + hint + '</div>' : '') + '</div>';
 
 /** Danh sách khối của một tuần (để đặt trong tab Tuần). */
-export function list(store, cy, week) {
+export function list(app, cy, week) {
+  const store = app.store;
   const bs = store.blocks({ cycleId: cy.id, week });
   let h = '<div class="paper"><h2>Khối thời gian</h2>';
-  h += bs.length ? bs.map((b) => '<div class="blkrow" data-act="editblock" data-id="' + esc(b.id) + '"><i style="background:' + (BLOCK_COLORS[b.color] || BLOCK_COLORS.blue) + '"></i><div><b>' + esc(b.name) + '</b><span>' + b.days.map((d) => WD_SHORT[d]).join(', ') + ' · ' + esc(b.start) + '–' + esc(b.end) + (b.note ? ' · ' + esc(b.note) : '') + '</span></div></div>').join('')
+  h += bs.length ? bs.map((b) => '<div class="blkrow" data-act="editblock" data-id="' + esc(b.id) + '"><i style="background:' + (BLOCK_COLORS[b.color] || BLOCK_COLORS.blue) + '"></i><div><b>' + esc(b.name) + '</b><span>' + b.days.map((d) => WD_SHORT[d]).join(', ') + ' · ' + esc(b.start) + '–' + esc(b.end) + (b.note ? ' · ' + esc(b.note) : '') + '</span></div>' + qd.tools(app, 'block', b.id, cy.closed) + '</div>').join('')
     : '<div class="empty">Tuần này chưa có khối nào. Khối là khoảng giờ bạn tự giữ cho một mục đích, ví dụ Strategic, Buffer, Breakout.</div>';
   if (!cy.closed) h += '<div class="btnrow"><button type="button" class="alt" data-act="addblock">+ Thêm khối</button>' + (week > 1 ? '<button type="button" class="alt" data-act="copyblocks">Sao chép từ tuần trước</button>' : '') + '</div>';
   return h + '</div>';

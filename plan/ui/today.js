@@ -9,6 +9,7 @@ import { route } from '../router.js';
 import { delegate, toast, alertBox } from './dom.js';
 import { dayRow, frame, scoreBox, dateLabel, scoreHelp } from './components.js';
 import * as forms from './forms.js';
+import * as qd from './quickdel.js';
 import { dayTimeline } from './timeline.js';
 
 export function render(root, app) {
@@ -33,10 +34,11 @@ export function render(root, app) {
   if (wk) html += '<div class="muted" style="margin:-4px 0 10px">Cả tuần: ' + ['company', 'personal'].map((g) => GROUPS[g] + ' ' + wk.score[g].done + '/' + wk.score[g].total + (wk.score[g].total ? ' (mục tiêu ' + Math.round(cy.thresholds[g] * 100) + '%)' : '')).join(' · ') + ' · <a href="' + route.week(cy.id, w) + '">Xem tuần</a></div>';
   html += '<div class="paper"><div class="gratitude"><label>Biết ơn:</label><input type="text" data-note="gratitude" value="' + esc(note.gratitude) + '" placeholder="Hôm nay mình biết ơn…"></div>';
   const names = new Map(store.tasksWeek({ cycleId: cy.id }).map((x) => [x.id, x.name]));
+  if (inCycle && days.length) html += qd.bar(app, cy.closed);
   if (!inCycle) html += '<div class="hl">Ngày này nằm ngoài chu kỳ "' + esc(cy.name) + '". Bạn vẫn ghi chú được, nhưng chưa thêm việc.</div>';
   for (const g of ['company', 'personal']) {
     const list = days.filter((d) => d.group === g);
-    html += frame(g, (list.length ? list.map((d) => dayRow(d, names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => names.get(x.taskWeekId) || 'Việc khác'))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
+    html += frame(g, (list.length ? list.map((d) => qd.row(dayRow(d, names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => names.get(x.taskWeekId) || 'Việc khác')), qd.tools(app, 'taskDay', d.id, cy.closed))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
   }
   const free = note.freeFrom || st.defaultFreeFrom;
   html += '<div class="notes"><h3>Ghi chú</h3><textarea data-note="notes" placeholder="Ý tưởng, vướng mắc, việc cần nhớ…">' + esc(note.notes) + '</textarea>' +
@@ -60,6 +62,7 @@ export function bind(root, app) {
     scoreinfo: (el) => { const cy = store.currentCycle(); alertBox(scoreHelp(el.dataset.g, cy ? cy.thresholds[el.dataset.g] : 0.85), 'Cách tính điểm'); },
     add: (el) => addDaily(app, el.dataset.g)
   });
+  qd.bind(root, app);
   root.addEventListener('change', (e) => {
     const f = e.target.dataset && e.target.dataset.note; if (!f) return;
     try { store.saveNote(app.state.date || app.todayYmd(), { [f]: e.target.value }); } catch (err) { toast(err.message); }

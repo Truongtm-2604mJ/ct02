@@ -385,6 +385,10 @@ export function createStore(adapter, opts = {}) {
   /** Mốc đồng bộ hai chiều (các dòng đã gửi lần gần nhất) và bản sao an toàn trước lần gộp gần nhất. Không đánh dấu thay đổi. */
   S.getBase = function () { const b = T.meta.get('base'); return b ? clone(b) : null; };
   S.setBase = function (obj) { const rec = Object.assign({}, obj, { id: 'base' }); T.meta.set('base', rec); persist('meta', rec); };
+  /** Bản các bảng đã gửi lần gần nhất kèm mã kiểm tra: để lần sau khỏi tải lại cả bảng nếu Sheet không ai sửa. Chỉ nằm trong máy. */
+  S.getPullCache = function () { const b = T.meta.get('pullcache'); return b ? b : null; };
+  S.setPullCache = function (digest, tables) { const rec = { id: 'pullcache', digest, tables }; T.meta.set('pullcache', rec); persist('meta', rec); };
+  S.clearPullCache = function () { if (T.meta.has('pullcache')) { T.meta.delete('pullcache'); unpersist('meta', 'pullcache'); } };
   S.getSafety = function () { const b = T.meta.get('safety'); return b ? clone(b) : null; };
   S.setSafety = function (data) { const rec = { id: 'safety', at: nowIso(), data }; T.meta.set('safety', rec); persist('meta', rec); };
   S.setSyncField = function (patch) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: false }, patch || {}); T.meta.set('sync', s); persist('meta', s); emit('sync'); return clone(s); };

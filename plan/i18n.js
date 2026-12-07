@@ -1,5 +1,7 @@
 // Dịch một đoạn chữ Việt → English (thuần, không đụng DOM).
-import { EN, FRAG } from './lang-en.js';
+// Từ điển tiếng Anh (~50 KB) chỉ tải khi người dùng chọn English; chưa tải thì tr() trả nguyên văn.
+let EN = {}, FRAG = [];
+export async function loadEn() { if (EN && Object.keys(EN).length) return; const m = await import('./lang-en.js'); EN = m.EN; FRAG = m.FRAG; }
 
 const NUM = /\d+(?:[.,]\d+)*/g;
 const keyOf = (core) => { const nums = []; const k = core.replace(NUM, (m) => { nums.push(m); return '#'; }); return [k, nums]; };

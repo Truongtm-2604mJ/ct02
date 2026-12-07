@@ -9,6 +9,7 @@ import { delegate, toast, alertBox } from './dom.js';
 import { frame, scoreBox, bar, gcls, scoreHelp } from './components.js';
 import * as forms from './forms.js';
 import * as blocks from './blocks.js';
+import * as qd from './quickdel.js';
 import { weekTimeline } from './timeline.js';
 
 function pick(app) {
@@ -36,18 +37,19 @@ export function render(root, app) {
   const planned = days.reduce((a, d) => a + d.slots, 0), filled = days.reduce((a, d) => a + d.doneSlots.length, 0);
   h += '<div class="paper"><h3>Sử dụng thời gian</h3><b>' + (filled * slotMin / 60).toFixed(1).replace('.0', '') + ' giờ</b> <span class="muted">đã tô / ' + (planned * slotMin / 60).toFixed(1).replace('.0', '') + ' giờ kế hoạch</span>' + bar(planned ? filled / planned : 0) + '</div>';
   h += '<div class="paper"><h2>Nhiệm vụ tuần</h2>';
+  if (tws.length) h += qd.bar(app, cy.closed);
   for (const g of ['company', 'personal']) {
     const list = tws.filter((t) => t.group === g);
     h += frame(g, list.length ? list.map((t) => {
       const p = taskProgress(store, 'taskWeek', t.id), steps = t.steps.length ? ' · bước ' + t.steps.filter((s) => s.done).length + '/' + t.steps.length : '';
-      return '<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b><span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>';
+      return qd.row('<a class="item" href="' + route.taskWeek(t.id) + '"><b>' + esc(t.name) + '</b><span class="sub"><span>' + p.done + '/' + t.days.length + ' ngày xong' + steps + '</span><span>' + t.start + '–' + t.end + '</span></span>' + bar(t.days.length ? Math.min(1, p.done / t.days.length) : 0, g) + '</a>', qd.tools(app, 'taskWeek', t.id, cy.closed));
     }).join('') : '<div class="empty">Chưa có nhiệm vụ tuần.</div>');
   }
   const co = carryOver(store, cy.id, w);
   if (co.length) h += '<div class="hl"><b>Từ tuần trước còn thiếu:</b><br>' + co.map((x) => esc(x.name) + ' (thiếu ' + x.missing + ' ngày)').join('<br>') + '<br><span class="muted">Muốn bù thì tích thêm ngày làm cho nhiệm vụ tuần này.</span></div>';
   if (!cy.closed) h += '<div class="btnrow"><button type="button" class="act" data-act="gen">Gợi ý kế hoạch tuần từ nhiệm vụ 12 tuần</button><button type="button" class="alt" data-act="add">+ Thêm nhiệm vụ tuần</button></div>';
   h += '</div>';
-  h += blocks.list(store, cy, w);
+  h += blocks.list(app, cy, w);
   const rv = store.review(cy.id, w);
   h += '<div class="paper notes"><h2>Review tuần</h2><h3>Điều làm tốt</h3><textarea data-rv="good">' + esc(rv.good) + '</textarea><h3 style="margin-top:8px">Điều cản trở</h3><textarea data-rv="block">' + esc(rv.block) + '</textarea><h3 style="margin-top:8px">Chỉnh gì cho tuần sau</h3><textarea data-rv="adjust">' + esc(rv.adjust) + '</textarea>' + (cy.closed ? '' : '') + '</div></div>';
   root.innerHTML = h;
@@ -64,6 +66,7 @@ export function bind(root, app) {
     ...blocks.handlers(app, () => pick(app)),
     scoreinfo: (el) => { const { cy } = pick(app); alertBox(scoreHelp(el.dataset.g, cy.thresholds[el.dataset.g]), 'Cách tính điểm'); }
   });
+  qd.bind(root, app);
   root.addEventListener('change', (e) => {
     const f = e.target.dataset && e.target.dataset.rv; if (!f) return;
     const { cy, w } = pick(app); const rv = store.review(cy.id, w); rv[f] = e.target.value;

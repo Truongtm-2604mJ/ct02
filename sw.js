@@ -1,7 +1,7 @@
 // Giữ app chạy được khi mất mạng: lưu sẵn các file của app, ưu tiên bản mới khi có mạng.
 // Khi sửa app, đổi số phiên bản ở VERSION để điện thoại tải lại.
-var VERSION = 'quanly-v29';
-var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './plan/autofill.js', './plan/backup.js', './plan/db.js', './plan/diary.js', './plan/main.js', './plan/mirror.js', './plan/plan.css', './plan/reminders.js', './plan/router.js', './plan/schema.js', './plan/score.js', './plan/store.js', './plan/sync.js', './plan/ui/components.js', './plan/ui/cycle.js', './plan/ui/detail.js', './plan/ui/diary.js', './plan/ui/dom.js', './plan/ui/forms.js', './plan/ui/life.js', './plan/ui/propose.js', './plan/appearance.js', './plan/lang-en.js', './plan/i18n.js', './plan/ui/blocks.js', './plan/ui/timeline.js', './plan/ui/settings.js', './plan/ui/today.js', './plan/ui/week.js', './plan/util.js'];
+var VERSION = 'quanly-v30';
+var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './plan/autofill.js', './plan/backup.js', './plan/db.js', './plan/diary.js', './plan/main.js', './plan/mirror.js', './plan/plan.css', './plan/reminders.js', './plan/router.js', './plan/schema.js', './plan/score.js', './plan/store.js', './plan/sync.js', './plan/ui/components.js', './plan/ui/cycle.js', './plan/ui/detail.js', './plan/ui/diary.js', './plan/ui/dom.js', './plan/ui/forms.js', './plan/ui/life.js', './plan/ui/propose.js', './plan/ui/quickdel.js', './plan/appearance.js', './plan/i18n.js', './plan/ui/blocks.js', './plan/ui/timeline.js', './plan/ui/settings.js', './plan/ui/today.js', './plan/ui/week.js', './plan/util.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));

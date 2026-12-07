@@ -140,3 +140,11 @@
 .pl .blkrow b { display:block; line-height:1.2; } .pl .blkrow span { font-size:12px; color:var(--mut); }
 .pl .swatches { display:flex; flex-wrap:wrap; gap:8px; } .pl .swatches button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; padding:0; } .pl .swatches button.on { border-color:var(--ink); }
 .pl .sugg { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; } .pl .sugg button { font-size:12.5px; padding:5px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); }
+
+/* đợt 4: xóa nhanh */
+.pl .qrow { display:flex; align-items:center; gap:4px; } .pl .qrow > :first-child { flex:1; min-width:0; }
+.pl .qd-trash { border:0; background:none; font-size:17px; padding:8px; opacity:.55; flex:none; } .pl .qd-trash:active { opacity:1; }
+.pl .qd-box { display:flex; align-items:center; padding:8px; flex:none; margin:0; } .pl .qd-box input { width:22px; height:22px; }
+.pl .qd-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin:2px 0 6px; } .pl .qd-bar.on { padding:6px 8px; background:rgba(200,50,50,.07); border-radius:10px; justify-content:space-between; }
+.pl .qd-bar button { padding:8px 12px; } .pl .qd-bar button:disabled { opacity:.45; }
+.pl .blkrow .qd-trash, .pl .blkrow .qd-box { margin-left:auto; }

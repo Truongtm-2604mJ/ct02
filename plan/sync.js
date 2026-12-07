@@ -52,14 +52,21 @@ export function buildPayload(store, todayYmd) {
 
 // ---- gọi Apps Script ----
 const TIMEOUT_MS = 100000;   // Apps Script lần đầu dựng định dạng có thể mất hơn một phút
-async function call(conn, body, fetchFn) {
+// Nén gói gửi lên (gzip rồi base64). Trình duyệt không hỗ trợ hoặc gói nhỏ thì gửi thường.
+const toB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+async function gz(text) {
+  const cs = new CompressionStream('gzip'), w = cs.writable.getWriter(); w.write(new TextEncoder().encode(text)); w.close();
+  return toB64(new Uint8Array(await new Response(cs.readable).arrayBuffer()));
+}
+async function call(conn, body, fetchFn, compress) {
   const f = fetchFn || (typeof fetch === 'function' ? fetch : null); if (!f) throw new Error('Thiết bị không hỗ trợ kết nối mạng.');
   const ms = conn.timeoutMs || TIMEOUT_MS, ctl = typeof AbortController === 'function' ? new AbortController() : null;
   let timer = null, timedOut = false;
   const guard = new Promise((_, rej) => { timer = setTimeout(() => { timedOut = true; if (ctl) ctl.abort(); rej(new Error('timeout')); }, ms); });
-  let res, j;
+  let res, j, payload = JSON.stringify(Object.assign({ key: conn.key }, body));
   try {
-    res = await Promise.race([f(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: conn.key }, body)), signal: ctl ? ctl.signal : undefined }), guard]);
+    if (compress && typeof CompressionStream === 'function' && payload.length > 4000) payload = JSON.stringify({ key: conn.key, gz: await gz(JSON.stringify(body)) });
+    res = await Promise.race([f(conn.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, signal: ctl ? ctl.signal : undefined }), guard]);
     j = await Promise.race([res.json(), guard]);
   } catch (e) {
     if (timedOut) { const err = new Error('Google trả lời quá lâu (hơn ' + Math.round(ms / 1000) + ' giây). Đợi một chút rồi thử lại.'); err.code = 'timeout'; throw err; }
@@ -141,8 +148,10 @@ const sameTables = (a, b) => {
 };
 /** Dấu vân tay chữ (cùng thuật toán với Plan.gs): để biết bản sao lưu trên Sheet đã khớp chưa mà khỏi gửi lại cả bản. */
 export const textHash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16) + ':' + s.length; };
+const SCRIPT_LITE = '2026-12-07-nhe';   // script từ bản này: có hành động digest, nhận gói nén, giữ bản sao lưu cũ khi app không gửi
 const SCRIPT_SLIM = '2026-12-07';   // script từ bản này trở đi nhận gói gửi rút gọn (không kèm bản sao lưu khi không đổi)
-export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
+export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn, opts) {
+  opts = opts || {};
   const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let busy = 0;
   try {
@@ -150,7 +159,16 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
     const st0 = store.syncState(), startDirty = !!st0.dirty;
     let changed = 0, report = null;
     for (let attempt = 0; attempt < 2; attempt++) {
-      const pulled = await call(conn, { action: 'pull', names: EDIT_SHEETS }, fetchFn);
+      // Script mới: hỏi mã kiểm tra rất nhỏ trước; Sheet không ai sửa từ lần gửi trước thì dùng bản đã lưu trong máy, khỏi tải lại cả bảng.
+      let pulled = null, fromCache = false;
+      const cache = store.getPullCache();
+      if (attempt === 0 && String(st0.lastVersion || '') >= SCRIPT_LITE && cache && cache.digest && cache.digest === st0.lastDigest) {
+        try {
+          const dj = await call(conn, { action: 'digest', names: EDIT_SHEETS }, fetchFn);
+          if (dj.digest === cache.digest) { pulled = { ok: true, tables: cache.tables, digest: dj.digest, version: dj.version, at: new Date().toISOString() }; fromCache = true; }
+        } catch (e) { if (e.code === 'busy' || e.code === 'timeout') throw e; /* script chưa có digest hoặc lỗi lạ: tải đủ như cũ */ }
+      }
+      if (!pulled) pulled = await call(conn, { action: 'pull', names: EDIT_SHEETS }, fetchFn);
       if (!pulled.tables) throw new Error('Script Google chưa phải bản mới. Hãy dán lại script mới và triển khai phiên bản mới.');
       const now = new Date().toISOString();
       const res = merge(store, pulled, store.getBase(), now);
@@ -168,12 +186,17 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
       // Lần đầu sau khi đổi bố cục hoặc script mới: gửi đủ để Sheet dựng lại định dạng.
       const fullSend = String(st0.lastFull || '').split('|')[1] !== LAYOUT || st0.lastVersion !== (pulled.version || '');
       const sendTables = {}; Object.keys(res.tables).forEach((k) => { if (fullSend || !sameOne(pulled.tables[k], res.tables[k])) sendTables[k] = res.tables[k]; });
-      const exp = store.exportAll(), backup = JSON.stringify(exp), bh = textHash(JSON.stringify(exp.tables)), slim = String(pulled.version || '') >= SCRIPT_SLIM && st0.lastBackupHash === bh;
+      const exp = store.exportAll(), backup = JSON.stringify(exp), bh = textHash(JSON.stringify(exp.tables)), lite = String(pulled.version || '') >= SCRIPT_LITE;
+      const slim = String(pulled.version || '') >= SCRIPT_SLIM && st0.lastBackupHash === bh;
+      // Script mới: bản sao lưu đầy đủ chỉ gửi mỗi ngày một lần (hoặc khi bấm Đồng bộ ngay); các lần giữa ngày giữ bản cũ trên Sheet.
+      const keepBackup = lite && !slim && !opts.manual && st0.lastBackupDay === todayYmd && !!st0.lastBackupHash;
       const payload = { action: 'snapshot', digest: pulled.digest, names: EDIT_SHEETS, tables: sendTables, sheets: buildDerived(store, todayYmd), guide: guideRows(), backupHash: bh, at: now };
-      if (!slim) payload.backup = backup;
+      if (lite) payload.wantDigest = true;
+      if (keepBackup) payload.keepBackup = true; else if (!slim) payload.backup = backup;
+      let snap;
       try {
-        try { await call(conn, payload, fetchFn); }
-        catch (e) { if (e.code === 'need_backup') { payload.backup = backup; await call(conn, payload, fetchFn); } else throw e; }
+        try { snap = await call(conn, payload, fetchFn, lite); }
+        catch (e) { if (e.code === 'need_backup') { payload.backup = backup; snap = await call(conn, payload, fetchFn, lite); } else throw e; }
       }
       catch (e) {
         if (e.code === 'conflict' && attempt === 0) continue;
@@ -183,7 +206,11 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn) {
       if (changed > 0) store.setSafety(safety);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
-      store.setSyncField({ lastFull: todayYmd + '|' + LAYOUT, lastBackupHash: bh, lastVersion: pulled.version || '', lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
+      // ghi nhớ bảng vừa gửi và mã kiểm tra mới của Sheet cho lần sau (script mới); script cũ thì bỏ
+      let newDigest = '';
+      if (lite && snap && snap.digest) { const merged = Object.assign({}, pulled.tables, sendTables); store.setPullCache(snap.digest, merged); newDigest = snap.digest; } else store.clearPullCache();
+      const sentBackup = !!payload.backup;
+      store.setSyncField({ lastDigest: newDigest, lastBackupDay: sentBackup ? todayYmd : st0.lastBackupDay || '', lastFull: todayYmd + '|' + LAYOUT, lastBackupHash: sentBackup || slim ? bh : st0.lastBackupHash, lastVersion: pulled.version || '', lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
       report.changedPhone = changed; return report;
     }
   } catch (e) { store.markSyncError(e.message); throw e; }

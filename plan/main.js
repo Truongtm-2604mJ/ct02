@@ -41,7 +41,7 @@ const app = {
     const c = app.conn(); if (!c) throw new Error('Chưa kết nối Google Sheet.');
     if (pushing && Date.now() - pushing < 150000) return null; pushing = Date.now();
     try {
-      const r = await sync.syncNow(store, c, today());
+      const r = await sync.syncNow(store, c, today(), undefined, undefined, { manual: !!manual });
       if (r.changedPhone > 0) app.refresh();
       if (manual) toast('Đã đồng bộ' + (r.changedPhone ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' : '') + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : ''));
       else if (r.changedPhone || r.rejected.length) toast('Sheet: nhận ' + r.changedPhone + ' thay đổi' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối (xem Cài đặt)' : ''));
@@ -85,6 +85,7 @@ function renderTab(t) {
 
 function show(t) {
   if (!ready) { pendingTab = t; return; }
+  if ((VIEWS[t] ? t : 'hom') !== curTab) app.state.qd = { on: false, sel: new Set() };   // đổi tab thì thoát chế độ chọn để xóa
   curTab = VIEWS[t] ? t : 'hom';
   if (!detailRoute()) history.replaceState(null, '', location.pathname + location.search);
   renderTab(curTab);

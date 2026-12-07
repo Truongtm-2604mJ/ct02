@@ -190,3 +190,12 @@ Object.assign(EN, {
   'Ảnh quá lớn để lưu trong máy. Hãy chọn ảnh khác.': 'The photo is too large to store on this device. Choose another one.', 'Không đọc được ảnh này.': 'This photo cannot be read.'
 });
 FRAG.unshift([/^Điểm nhóm (.*?) = số việc ngày được đánh giá đúng (\d+)% chia cho số việc ngày đã lên kế hoạch\./, '$1 group score = number of daily items rated exactly $2% divided by the number of planned daily items.']);
+
+Object.assign(EN, {
+  '☑ Chọn để xóa': '☑ Select to delete', 'Đã chọn # mục': '# selected', 'Chọn tất cả': 'Select all', 'Xóa đã chọn': 'Delete selected', 'Xong': 'Done', 'Chọn để xóa': 'Select to delete', 'Xóa': 'Delete', 'Đã xóa # mục': 'Deleted # items'
+});
+FRAG.unshift(
+  [/^Xóa (\d+) /, 'Delete $1 '], [/ Sẽ xóa luôn các mục cấp dưới \(tối đa /, ' This also deletes the items below (up to '], [/, trong đó (\d+) việc đã đánh giá\)/, ', of which $1 already rated)'],
+  [/Không khôi phục được \(trừ khi có bản sao lưu\)\. Tiếp tục\?/, 'This cannot be undone (unless you have a backup). Continue?'],
+  [/(\d+) nhiệm vụ 12 tuần/g, '$1 12-week tasks'], [/(\d+) nhiệm vụ tuần/g, '$1 weekly tasks'], [/(\d+) việc ngày/g, '$1 daily items'], [/(\d+) mục tiêu/g, '$1 goals'], [/(\d+) khối thời gian/g, '$1 time blocks'], [/^Đã xóa (\d+) mục\. Có mục không xóa được: /, 'Deleted $1 items. Some could not be deleted: ']
+);

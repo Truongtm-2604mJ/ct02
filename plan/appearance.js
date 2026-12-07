@@ -1,6 +1,6 @@
 // Giao diện chung cho cả hai nhóm (Chi tiêu và Kế hoạch): ngôn ngữ Việt/Anh và ảnh/màu nền.
 // Tải sớm, tự chạy. Mọi thiết lập chỉ lưu trong máy (localStorage), không đồng bộ lên Google Sheet.
-import { tr } from './i18n.js';
+import { tr, loadEn } from './i18n.js';
 
 const LS = { lang: 'ct.lang', wall: 'ct.wall', img: 'ct.wallimg', ov: 'ct.wallov' };
 const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
@@ -110,7 +110,7 @@ function addButton() {
 }
 
 applyWall();
-const boot = () => { addButton(); if (lang() === 'en') startTranslate(); };
+const boot = () => { addButton(); if (lang() === 'en') loadEn().then(startTranslate, () => {}); };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 window.Appearance = { lang, tr, applyWall };
 export { tr };
