@@ -1,5 +1,6 @@
 // Xóa nhanh: nút thùng rác trên từng dòng và chế độ "Chọn để xóa" (tích nhiều mục rồi xóa một lượt). Luôn hỏi xác nhận.
 import { esc } from '../util.js';
+import { ib } from './dom.js';
 import { delegate, toast, confirmBox } from './dom.js';
 
 const KEY = (level, id) => level + '|' + id;
@@ -20,8 +21,8 @@ export const row = (html, tail) => '<div class="qrow">' + html + (tail || '') + 
 export function bar(app, locked) {
   if (locked) return '';
   const q = st(app);
-  if (!q.on) return '<div class="qd-bar"><button type="button" class="lnk" data-act="qdmode">☑ Chọn để xóa</button></div>';
-  return '<div class="qd-bar on"><span class="muted" data-qd-count>Đã chọn ' + q.sel.size + ' mục</span><button type="button" class="alt" data-act="qdall">Chọn tất cả</button><button type="button" class="dng" data-act="qddel"' + (q.sel.size ? '' : ' disabled') + '>Xóa đã chọn</button><button type="button" class="lnk" data-act="qdmode">Xong</button></div>';
+  if (!q.on) return '<div class="qd-bar">' + ib('☑', 'Chọn để xóa', 'data-act="qdmode"', 'lnk') + '</div>';
+  return '<div class="qd-bar on"><span class="muted" data-qd-count aria-label="Đã chọn">' + q.sel.size + '</span>' + ib('✓✓', 'Chọn tất cả', 'data-act="qdall"') + ib('🗑', 'Xóa đã chọn', 'data-act="qddel"' + (q.sel.size ? '' : ' disabled'), 'dng') + ib('✕', 'Xong', 'data-act="qdmode"', 'lnk') + '</div>';
 }
 
 const NAMES = { taskDay: 'việc ngày', taskWeek: 'nhiệm vụ tuần', task12: 'nhiệm vụ 12 tuần', goal: 'mục tiêu', block: 'khối thời gian' };
@@ -46,7 +47,7 @@ async function removeMany(app, items) {
 
 export function bind(root, app) {
   const sel = () => [...st(app).sel].map((k) => k.split('|'));
-  const upd = () => { const c = root.querySelector('[data-qd-count]'), q = st(app); if (c) c.textContent = 'Đã chọn ' + q.sel.size + ' mục'; const b = root.querySelector('[data-act=qddel]'); if (b) b.disabled = !q.sel.size; };
+  const upd = () => { const c = root.querySelector('[data-qd-count]'), q = st(app); if (c) c.textContent = String(q.sel.size); const b = root.querySelector('[data-act=qddel]'); if (b) b.disabled = !q.sel.size; };
   delegate(root, 'click', {
     qdmode: () => { const q = st(app); q.on = !q.on; q.sel = new Set(); app.refresh(); },
     qdall: () => { const q = st(app); root.querySelectorAll('[data-qd]').forEach((c) => { c.checked = true; q.sel.add(c.dataset.qd); }); upd(); },

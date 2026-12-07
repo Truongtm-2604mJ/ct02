@@ -73,3 +73,9 @@ export function formData(form) {
   }
   return o;
 }
+
+/** Nút chỉ có biểu tượng. Chữ nằm ở aria-label và title để đọc bằng trình đọc màn hình hoặc rê chuột. */
+export const ib = (icon, label, attrs, cls = 'alt') => '<button type="button" class="ib ' + cls + '" ' + (attrs || '') + ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' + icon + '</button>';
+/** Dấu ⓘ: chạm để đọc phần giải thích, thay cho dòng chữ dài luôn hiện. */
+export const tip = (text) => '<button type="button" class="tipi" data-tip="' + esc(text) + '" aria-label="Giải thích" title="Giải thích">ⓘ</button>';
+export const tiprow = (text) => '<div class="tiprow">' + tip(text) + '</div>';

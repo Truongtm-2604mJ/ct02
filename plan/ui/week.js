@@ -1,5 +1,6 @@
 // Tab Tuần: cấp NHIỆM VỤ TUẦN. Tạo/sửa nhiệm vụ tuần, xem điểm từng ngày, review tuần.
 import { esc, weekOf, weekDates, WD_SHORT, fmtDM, pct, weekStart } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { GROUPS, WEEKS } from '../schema.js';
 import { weekScore, taskProgress } from '../score.js';
 import { carryOver } from '../autofill.js';
@@ -47,7 +48,7 @@ export function render(root, app) {
   }
   const co = carryOver(store, cy.id, w);
   if (co.length) h += '<div class="hl"><b>Từ tuần trước còn thiếu:</b><br>' + co.map((x) => esc(x.name) + ' (thiếu ' + x.missing + ' ngày)').join('<br>') + '<br><span class="muted">Muốn bù thì tích thêm ngày làm cho nhiệm vụ tuần này.</span></div>';
-  if (!cy.closed) h += '<div class="btnrow"><button type="button" class="act" data-act="gen">Gợi ý kế hoạch tuần từ nhiệm vụ 12 tuần</button><button type="button" class="alt" data-act="add">+ Thêm nhiệm vụ tuần</button></div>';
+  if (!cy.closed) h += '<div class="btnrow">' + ib('✨', 'Gợi ý kế hoạch tuần từ nhiệm vụ 12 tuần', 'data-act="gen"', 'act') + ib('＋', 'Thêm nhiệm vụ tuần', 'data-act="add"') + '</div>';
   h += '</div>';
   h += blocks.list(app, cy, w);
   const rv = store.review(cy.id, w);

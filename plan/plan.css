@@ -148,3 +148,11 @@
 .pl .qd-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; margin:2px 0 6px; } .pl .qd-bar.on { padding:6px 8px; background:rgba(200,50,50,.07); border-radius:10px; justify-content:space-between; }
 .pl .qd-bar button { padding:8px 12px; } .pl .qd-bar button:disabled { opacity:.45; }
 .pl .blkrow .qd-trash, .pl .blkrow .qd-box { margin-left:auto; }
+
+/* ---- nút biểu tượng và dấu ⓘ ---- */
+.pl .ib { min-width:48px; min-height:44px; padding:8px 14px; font-size:20px; line-height:1; display:inline-flex; align-items:center; justify-content:center; }
+.pl .btnrow > .ib { flex:1 1 56px; }
+.pl .ib.lnk { text-decoration:none; }
+.pl .tipi { border:0; background:none; color:var(--muted,#7a807c); font-size:16px; line-height:1; padding:4px 6px; min-width:28px; min-height:28px; cursor:pointer; vertical-align:middle; }
+.pl .tiprow { display:flex; justify-content:flex-end; margin:2px 0 0; }
+.pl h2 .tipi, .pl label .tipi { font-size:15px; }

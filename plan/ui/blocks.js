@@ -1,5 +1,6 @@
 // Khối thời gian (12 Week Year): người dùng tự đặt tên, màu, ngày, giờ riêng cho từng tuần.
 import { esc, WD_SHORT } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { BLOCK_COLORS, BLOCK_SUGGEST, BLOCK_NAME_MAX } from '../schema.js';
 import { toast, confirmBox } from './dom.js';
 import { dayChips, weekOpts } from './components.js';
@@ -15,7 +16,7 @@ export function list(app, cy, week) {
   let h = '<div class="paper"><h2>Khối thời gian</h2>';
   h += bs.length ? bs.map((b) => '<div class="blkrow" data-act="editblock" data-id="' + esc(b.id) + '"><i style="background:' + (BLOCK_COLORS[b.color] || BLOCK_COLORS.blue) + '"></i><div><b>' + esc(b.name) + '</b><span>' + b.days.map((d) => WD_SHORT[d]).join(', ') + ' · ' + esc(b.start) + '–' + esc(b.end) + (b.note ? ' · ' + esc(b.note) : '') + '</span></div>' + qd.tools(app, 'block', b.id, cy.closed) + '</div>').join('')
     : '<div class="empty">Tuần này chưa có khối nào. Khối là khoảng giờ bạn tự giữ cho một mục đích, ví dụ Strategic, Buffer, Breakout.</div>';
-  if (!cy.closed) h += '<div class="btnrow"><button type="button" class="alt" data-act="addblock">+ Thêm khối</button>' + (week > 1 ? '<button type="button" class="alt" data-act="copyblocks">Sao chép từ tuần trước</button>' : '') + '</div>';
+  if (!cy.closed) h += '<div class="btnrow">' + ib('＋', 'Thêm khối', 'data-act="addblock"') + (week > 1 ? ib('⧉', 'Sao chép từ tuần trước', 'data-act="copyblocks"') : '') + '</div>';
   return h + '</div>';
 }
 
@@ -31,7 +32,7 @@ function form(b, week, settings) {
     '<div class="two">' + F('Bắt đầu', '<input type="time" name="start" value="' + esc(b.start) + '" step="300">') + F('Kết thúc', '<input type="time" name="end" value="' + esc(b.end) + '" step="300">') + '</div>' +
     F('Ghi chú (không bắt buộc)', '<input type="text" name="note" value="' + esc(b.note || '') + '" maxlength="500" autocomplete="off">') +
     (isNew ? F('Áp dụng cho các tuần', '<div class="two"><select name="fromWeek">' + weekOpts(week) + '</select><select name="toWeek">' + weekOpts(week) + '</select></div>', 'Từ tuần … đến tuần …. Mỗi tuần là một khối riêng, sau này sửa giờ riêng từng tuần được.')
-      : '<div class="muted" style="margin-bottom:8px">Chỉ sửa khối của tuần ' + week + '. Các tuần khác giữ nguyên.</div>') +
+      : tiprow('Chỉ sửa khối của tuần ' + week + '. Các tuần khác giữ nguyên.')) +
     '<div class="err" role="alert"></div><div class="btnrow"><button type="submit" class="act">Lưu</button>' + (isNew ? '' : '<button type="button" class="dng" data-act="delblock">Xóa khối</button>') + '</div></form>';
 }
 

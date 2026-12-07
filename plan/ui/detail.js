@@ -1,6 +1,7 @@
 // Màn hình chi tiết: chuỗi liên kết lên (việc ngày -> nhiệm vụ tuần -> nhiệm vụ 12 tuần -> mục tiêu -> cuộc sống) và liên kết xuống.
 // Mỗi cấp chỉ cho sửa đúng dữ liệu của cấp đó; dữ liệu cấp dưới chỉ hiện dạng tóm tắt có liên kết.
 import { esc, pct, WD_SHORT, weekday, fmtDM, fmtDMY } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { GROUPS, PERCENTS, KINDS } from '../schema.js';
 import { chain, children, route } from '../router.js';
 import { taskProgress, goalProgress, streak, isDone } from '../score.js';
@@ -31,7 +32,7 @@ function draw(app, body, level, id) {
     const g = store.goal(id), p = goalProgress(g, store), area = store.life().areas.find((a) => a.id === g.areaId), cy = store.cycle(g.cycleId);
     h += '<div class="paper"><span class="tag">' + GROUPS[g.group] + '</span> <span class="tag">' + esc(cy.name) + '</span>' + (g.done ? ' <span class="tag done">Hoàn thành</span>' : '') + '<h2 style="margin-top:6px">' + esc(g.name) + '</h2>' + kv('Lĩnh vực', area && area.name) + kv('Vì sao quan trọng', g.why) +
       (g.metric ? kv('Chỉ số', g.metric + ': ' + (g.current == null ? '?' : g.current) + ' / ' + (g.target == null ? '?' : g.target)) + bar(p.metric || 0, g.group) : '') + '<div class="muted">Việc ngày xong: ' + p.tasks.done + '/' + p.tasks.total + ' (' + pct(p.tasks.rate) + ')</div>' + bar(p.tasks.rate || 0, g.group) +
-      (closedCy(g.cycleId) ? '' : '<div class="btnrow"><button type="button" class="act" data-act="toggledone">' + (g.done ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu đã hoàn thành') + '</button><button type="button" class="alt" data-act="edit">Sửa</button><button type="button" class="dng" data-act="del">Xóa</button></div>') + '</div>';
+      (closedCy(g.cycleId) ? '' : '<div class="btnrow">' + ib(g.done ? '↺' : '✓', g.done ? 'Bỏ đánh dấu hoàn thành' : 'Đánh dấu đã hoàn thành', 'data-act="toggledone"', 'act') + ib('✏️', 'Sửa', 'data-act="edit"') + '<button type="button" class="dng" data-act="del">Xóa</button></div>') + '</div>';
     h += '<div class="paper"><h2>Nhiệm vụ 12 tuần</h2>' + childList(children(store, 'goal', id)) + '</div>';
   } else if (level === 'task12') {
     const t = store.task12(id), p = taskProgress(store, 'task12', id), sk = t.kind === 'habit' ? streak(store, id, T) : null;
@@ -50,11 +51,11 @@ function draw(app, body, level, id) {
   } else {
     const d = store.taskDay(id), tw = store.taskWeek(d.taskWeekId), locked = closedCy(d.cycleId);
     h += '<div class="paper"><span class="tag">' + GROUPS[d.group] + '</span> <span class="tag">' + esc(dateLabel(d.date)) + '</span><h2 style="margin-top:6px">' + esc(d.name || (tw ? tw.name : 'Việc ngày')) + '</h2>' + kv('Mô tả', d.desc) + '<div class="muted">' + d.start + '–' + d.end + ' · ' + d.slots + ' khối ' + st.slotMinutes + ' phút</div>' + (store.clashes(id).length ? '<div class="clash">Trùng giờ với: ' + esc(store.clashes(id).map((x) => x.name || (store.taskWeek(x.taskWeekId) || {}).name || 'Việc khác').join(', ')) + '. Bấm Sửa giờ / ngày để dời.</div>' : '') +
-      '<div style="margin-top:8px">' + circles(d, !locked) + '</div><div class="muted">Chạm vòng tròn để tô khối giờ bạn đã dùng. Việc này không ảnh hưởng điểm.</div></div>';
+      '<div style="margin-top:8px">' + circles(d, !locked) + '</div>' + tiprow('Chạm vòng tròn để tô khối giờ bạn đã dùng. Việc này không ảnh hưởng điểm.') + '</div>';
     h += '<div class="paper"><h2>Đánh giá kết quả</h2><div class="muted" style="margin-bottom:6px">Chỉ 100% mới tính là hoàn thành.</div><div class="chips" data-pc>' + PERCENTS.map((p) => '<button type="button" data-act="pc" data-v="' + p + '" class="' + (d.percent === p ? 'on' : '') + '"' + (locked ? ' disabled' : '') + '>' + p + '%</button>').join('') + '</div>' +
       '<div class="fld2" style="margin-top:10px"><label>Feedback</label><textarea data-fb rows="3" style="font-family:inherit;font-size:15px"' + (locked ? ' disabled' : '') + ' placeholder="Làm được gì, chưa được gì, vì sao?">' + esc(d.feedback) + '</textarea></div>' +
       (locked ? '' : '<div class="btnrow"><button type="button" class="act" data-act="saveeval">Lưu đánh giá</button>' + (d.percent == null ? '' : '<button type="button" class="alt" data-act="clreval">Bỏ đánh giá</button>') + '</div>') + '</div>';
-    if (!locked) h += '<div class="btnrow"><button type="button" class="alt" data-act="edit">Sửa giờ / ngày</button><button type="button" class="dng" data-act="del">Xóa việc này</button></div>';
+    if (!locked) h += '<div class="btnrow">' + ib('✏️', 'Sửa giờ / ngày', 'data-act="edit"') + '<button type="button" class="dng" data-act="del">🗑 Xóa</button></div>';
   }
   h += '</div>'; const box = document.createElement('div'); box.innerHTML = h; body.innerHTML = ''; body.appendChild(box);
   let pc = level === 'taskDay' ? store.taskDay(id).percent : null;

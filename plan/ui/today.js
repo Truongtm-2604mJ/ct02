@@ -1,5 +1,6 @@
 // Tab Hôm nay: cấp VIỆC NGÀY. Tạo/sửa việc ngày, tô vòng, đánh giá, ghi chú trong ngày.
 import { esc, weekOf, addDays, today as todayFn, diffDays, weekday } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { GROUPS, WEEKS } from '../schema.js';
 import { dayScore, weekScore } from '../score.js';
 import { pendingCount } from '../autofill.js';
@@ -38,13 +39,13 @@ export function render(root, app) {
   if (!inCycle) html += '<div class="hl">Ngày này nằm ngoài chu kỳ "' + esc(cy.name) + '". Bạn vẫn ghi chú được, nhưng chưa thêm việc.</div>';
   for (const g of ['company', 'personal']) {
     const list = days.filter((d) => d.group === g);
-    html += frame(g, (list.length ? list.map((d) => qd.row(dayRow(d, d.name || names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => x.name || names.get(x.taskWeekId) || 'Việc khác')), qd.tools(app, 'taskDay', d.id, cy.closed))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px"><button type="button" class="lnk" data-act="add" data-g="' + g + '">+ Thêm việc</button></div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
+    html += frame(g, (list.length ? list.map((d) => qd.row(dayRow(d, d.name || names.get(d.taskWeekId) || 'Việc', store.clashes(d.id).map((x) => x.name || names.get(x.taskWeekId) || 'Việc khác')), qd.tools(app, 'taskDay', d.id, cy.closed))).join('') : '<div class="empty">' + (g === 'company' && weekday(date) > 5 ? 'Cuối tuần, không có việc công ty.' : 'Chưa có việc.') + '</div>') + (inCycle && w <= WEEKS && !cy.closed ? '<div class="btnrow" style="margin-top:4px">' + ib('＋', 'Thêm việc', 'data-act="add" data-g="' + g + '"', 'lnk') + '</div>' : ''), list.length ? list.filter((d) => d.percent === 100).length + '/' + list.length + ' xong' : '');
   }
   const free = note.freeFrom || st.defaultFreeFrom;
   html += '<div class="notes"><h3>Ghi chú</h3><textarea data-note="notes" placeholder="Ý tưởng, vướng mắc, việc cần nhớ…">' + esc(note.notes) + '</textarea>' +
     '<div class="two" style="margin-top:10px"><div><h3>Tối rảnh từ</h3><select data-note="freeFrom">' + ['20:00', '21:00', '22:00', '23:00'].map((t) => '<option' + (free === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div><div></div></div>' +
     '<h3 style="margin-top:10px">Một câu về hôm nay</h3><input type="text" data-note="oneSentence" value="' + esc(note.oneSentence) + '" placeholder="Hôm nay mình…"></div></div>';
-  if (inCycle && w <= WEEKS && !cy.closed) html += '<div class="btnrow"><button type="button" class="alt" data-act="fill">Gợi ý từ kế hoạch tuần</button></div>';
+  if (inCycle && w <= WEEKS && !cy.closed) html += '<div class="btnrow">' + ib('✨', 'Gợi ý từ kế hoạch tuần', 'data-act="fill"') + '</div>';
   root.innerHTML = html + '</div>';
 }
 const weekLabel = (cy, date) => { const w = weekOf(cy.start, date); return w < 1 ? 'Trước chu kỳ' : w > WEEKS ? 'Sau chu kỳ' : 'Tuần ' + w + '/' + WEEKS; };
@@ -74,7 +75,7 @@ function addDaily(app, group) {
   const wts = store.tasksWeek({ cycleId: cy.id, week: w, group });
   if (!wts.length) { toast('Chưa có nhiệm vụ tuần cho nhóm ' + GROUPS[group] + '. Tạo ở tab Tuần.'); return; }
   app.sheet.open('Thêm việc ngày', (body) => {
-    body.innerHTML = '<div class="pl"><p class="muted">' + esc(dateLabel(date)) + ' · ' + GROUPS[group] + '. Việc ngày thuộc một nhiệm vụ tuần.</p>' + forms.taskDayForm(null, wts, date, app.settings()) + '</div>';
+    body.innerHTML = '<div class="pl"><p class="muted">' + esc(dateLabel(date)) + ' · ' + GROUPS[group] + ' ' + tip('Việc ngày thuộc một nhiệm vụ tuần.') + '</p>' + forms.taskDayForm(null, wts, date, app.settings()) + '</div>';
     const form = forms.mount(body, {
       settings: app.settings(),
       onSubmit: async (v) => { store.saveTaskDay({ taskWeekId: v.taskWeekId, name: v.name, desc: v.desc, date: v.date, start: v.start, end: v.end }); app.sheet.close(true); app.refresh(); toast('Đã thêm việc'); },

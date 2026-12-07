@@ -1,5 +1,6 @@
 // Tab 12 tuần: cấp MỤC TIÊU 12 TUẦN và NHIỆM VỤ 12 TUẦN. Xem điểm từng tuần, tiến độ mục tiêu, kết thúc chu kỳ.
 import { esc, pct, fmtDM, weekStart, weekOf, addDays, fmtDMY } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { GROUPS, WEEKS, KINDS } from '../schema.js';
 import { cycleScore, goalProgress } from '../score.js';
 import { route } from '../router.js';
@@ -14,7 +15,7 @@ const pickCycle = (app) => (app.state.cycleId2 ? app.store.cycle(app.state.cycle
 
 export function render(root, app) {
   const { store } = app, cy = pickCycle(app), T = app.todayYmd();
-  if (!cy) { root.innerHTML = '<div class="pl"><div class="paper"><h2>Bắt đầu chu kỳ 12 tuần</h2><p class="muted">Một chu kỳ gồm 12 tuần, tổng kết ở cuối tuần 12. Sau đó bạn chuyển sang chu kỳ kế tiếp.</p><div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ đầu tiên</button></div></div></div>'; return; }
+  if (!cy) { root.innerHTML = '<div class="pl"><div class="paper"><h2>Bắt đầu chu kỳ 12 tuần ' + tip('Một chu kỳ gồm 12 tuần, tổng kết ở cuối tuần 12. Sau đó bạn chuyển sang chu kỳ kế tiếp.') + '</h2><div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ đầu tiên</button></div></div></div>'; return; }
   const cs = cycleScore(cy, store, T), life = store.life(), area = new Map(life.areas.map((a) => [a.id, a.name]));
   const last = addDays(cy.start, WEEKS * 7 - 1);
   let h = '<div class="pl">';
@@ -36,11 +37,11 @@ export function render(root, app) {
       const p = goalProgress(goal, store), tasks = store.tasks12({ goalId: goal.id });
       return '<div class="item" style="padding:8px 10px">' + qd.row('<a href="' + route.goal(goal.id) + '" style="text-decoration:none;color:inherit;display:block"><b>' + esc(goal.name) + (goal.done ? ' <span class="tag done">Hoàn thành</span>' : '') + '</b><span class="sub"><span>' + (goal.areaId && area.get(goal.areaId) ? esc(area.get(goal.areaId)) + ' · ' : '') + p.tasks.done + '/' + p.tasks.total + ' việc ngày xong</span>' + (p.metric != null ? '<span>' + esc(goal.metric) + ' ' + goal.current + '/' + goal.target + '</span>' : '') + '</span>' + bar(p.metric != null ? p.metric : p.tasks.rate, g) + '</a>', qd.tools(app, 'goal', goal.id, cy.closed)) +
         tasks.map((t) => qd.row('<a href="' + route.task12(t.id) + '" style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:4px 0;border-top:1px dotted var(--line);text-decoration:none;color:var(--ink)"><span>' + esc(t.name) + '</span><span class="muted">' + (t.kind === 'habit' ? 'hằng ngày' : t.days.length + ' ngày/tuần') + ' · T' + t.fromWeek + '–' + t.toWeek + '</span></a>', qd.tools(app, 'task12', t.id, cy.closed))).join('') +
-        (cy.closed ? '' : '<div class="btnrow" style="margin-top:2px"><button type="button" class="lnk" data-act="addtask" data-id="' + esc(goal.id) + '">+ Nhiệm vụ 12 tuần</button></div>') + '</div>';
+        (cy.closed ? '' : '<div class="btnrow" style="margin-top:2px">' + ib('＋', 'Thêm nhiệm vụ 12 tuần', 'data-act="addtask" data-id="' + esc(goal.id) + '"', 'lnk') + '</div>') + '</div>';
     }).join('') : '<div class="empty">Chưa có mục tiêu.</div>', cy.closed ? '' : '<button type="button" class="lnk" data-act="addgoal" data-g="' + g + '" style="padding:0">+ Mục tiêu</button>');
   }
   h += '</div>';
-  if (!cy.closed) h += '<div class="paper"><h2>Kết thúc chu kỳ</h2><p class="muted">Khi tổng kết xong ở cuối tuần 12, bấm kết thúc để chuyển sang chu kỳ mới. Chu kỳ cũ chuyển sang chế độ chỉ xem và vẫn nằm trong tab Cuộc sống.</p><button type="button" class="dng" data-act="close">Kết thúc chu kỳ này</button></div>';
+  if (!cy.closed) h += '<div class="paper"><h2>Kết thúc chu kỳ ' + tip('Khi tổng kết xong ở cuối tuần 12, bấm kết thúc để chuyển sang chu kỳ mới. Chu kỳ cũ chuyển sang chế độ chỉ xem và vẫn nằm trong tab Cuộc sống.') + '</h2><button type="button" class="dng" data-act="close">Kết thúc chu kỳ này</button></div>';
   else if (!store.cycles().some((c) => !c.closed)) h += '<div class="btnrow"><button type="button" class="act" data-act="newcycle">Tạo chu kỳ mới</button></div>';
   root.innerHTML = h + '</div>';
 }
@@ -62,7 +63,7 @@ export function newCycle(app) {
   if (store.cycles().some((c) => !c.closed)) { toast('Cần kết thúc chu kỳ hiện tại trước.'); return; }
   const prev = store.cycles().slice(-1)[0], sugg = prev ? store.goals(prev.id).filter((g) => !g.done) : [];
   app.sheet.push('Chu kỳ mới', (body) => {
-    body.innerHTML = '<div class="pl"><p class="muted">Chu kỳ mới để trống. Mục tiêu chưa hoàn thành của chu kỳ trước chỉ là gợi ý, bạn chọn cái nào đưa sang.</p>' + forms.cycleForm(prev, sugg, store.life().areas) + '</div>';
+    body.innerHTML = '<div class="pl">' + tiprow('Chu kỳ mới để trống. Mục tiêu chưa hoàn thành của chu kỳ trước chỉ là gợi ý, bạn chọn cái nào đưa sang.') + forms.cycleForm(prev, sugg, store.life().areas) + '</div>';
     forms.mount(body, { settings: app.settings(), onSubmit: async (v) => {
       const cy = store.createCycle({ name: v.name, start: v.start, vision: v.vision });
       (v.carry || []).forEach((id) => { const g = store.goal(id); if (g) store.saveGoal({ cycleId: cy.id, group: g.group, areaId: g.areaId, name: g.name, why: g.why, metric: g.metric, current: null, target: g.target }); });

@@ -4,7 +4,7 @@ import { idbAdapter, memoryAdapter, requestPersist } from './db.js';
 import { today, esc } from './util.js';
 import { parse } from './router.js';
 import * as sync from './sync.js';
-import { createSheet, toast, confirmBox, $ } from './ui/dom.js';
+import { createSheet, toast, confirmBox, alertBox, $ } from './ui/dom.js';
 import * as todayV from './ui/today.js';
 import * as weekV from './ui/week.js';
 import * as cycleV from './ui/cycle.js';
@@ -118,3 +118,6 @@ window.Plan = { show, openSettings: () => (ready ? app.openSettings() : null), a
   document.documentElement.dataset.plReady = '1';
   setTimeout(pullIfStale, 1500);
 })();
+
+// Dấu ⓘ: chạm để đọc phần giải thích (bắt ở giai đoạn capture để không kích hoạt dòng bên dưới).
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-tip]'); if (!t) return; e.preventDefault(); e.stopPropagation(); alertBox(t.dataset.tip, ''); }, true);

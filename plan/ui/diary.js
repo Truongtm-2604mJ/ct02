@@ -1,5 +1,6 @@
 // Tab Nhật ký: mỗi ngày một bài (tiêu đề không bắt buộc + nội dung). Tự lưu khi gõ; có danh sách theo tháng và tìm kiếm không dấu.
 import { esc, fmtDM, weekday, WD_LONG, addDays } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { DIARY_MAX_TITLE, DIARY_MAX_BODY } from '../schema.js';
 import { TRASH_DAYS } from '../store.js';
 import { wordCount, snippet, searchDiary, groupByMonth, streak } from '../diary.js';
@@ -35,7 +36,7 @@ function listHtml(app) {
     h = groupByMonth(shown).map((g) => '<h3 style="margin-top:8px">' + esc(g.label) + ' · ' + g.items.length + ' bài' + '</h3>' + g.items.map((e) =>
       '<button type="button" class="item dk-item' + (e.id === cur ? ' on' : '') + '" data-act="open" data-date="' + esc(e.id) + '"><b>' + esc(short(e.id)) + (e.title ? ' · ' + esc(e.title) : '') + '</b>' +
       '<span class="dk-snip">' + esc(snippet(e.body, q)) + '</span><span class="sub"><span>' + wordCount(e.body) + ' từ</span></span></button>').join('')).join('');
-    if (found.length > shown.length) h += '<div class="btnrow"><button type="button" class="alt" data-act="more">Xem thêm (' + (found.length - shown.length) + ' bài nữa)</button></div>';
+    if (found.length > shown.length) h += '<div class="btnrow">' + ib('⋯ +' + (found.length - shown.length), 'Xem thêm ' + (found.length - shown.length) + ' bài nữa', 'data-act="more"') + '</div>';
   }
   const dates = all.map((e) => e.id), st = streak(dates, T);
   const stats = all.length ? 'Đã viết ' + all.length + ' bài' + (st >= 2 ? ' · ' + st + ' ngày liên tục' : '') + (q ? ' · ' + found.length + ' bài khớp' : '') : '';
@@ -52,7 +53,7 @@ function autosize(ta) { ta.style.height = 'auto'; ta.style.height = Math.max(ta.
 
 function trashHtml(app) {
   const items = app.store.trashDiary(); if (!items.length) return '';
-  return '<h2>Thùng rác · ' + items.length + ' bài</h2><div class="muted" style="margin-bottom:6px">Bài đã xóa được giữ ' + TRASH_DAYS + ' ngày rồi tự xóa hẳn. Thùng rác chỉ nằm trong máy và trong bản sao lưu, không đưa lên Sheet.</div>' +
+  return '<h2>Thùng rác · ' + items.length + ' bài ' + tip('Bài đã xóa được giữ ' + TRASH_DAYS + ' ngày rồi tự xóa hẳn. Thùng rác chỉ nằm trong máy và trong bản sao lưu, không đưa lên Sheet.') + '</h2>' +
     items.map((e) => {
       const left = Math.max(0, Math.ceil((Date.parse(e.expiresAt) - Date.now()) / 864e5));
       return '<div class="item dk-trash"><b>' + esc(short(e.date)) + (e.title ? ' · ' + esc(e.title) : '') + '</b><span class="dk-snip">' + esc(snippet(e.body, '')) + '</span><span class="sub"><span>' + wordCount(e.body) + ' từ · còn ' + left + ' ngày</span></span>' +

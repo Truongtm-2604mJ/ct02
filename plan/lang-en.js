@@ -210,3 +210,10 @@ Object.assign(EN, {
   'Chỉ liên kết với cấp trên. Tên, mô tả, ngày và giờ bạn tự nhập, hoặc bấm nút để lấy mô tả và giờ từ cấp trên.': 'This only links to the parent. Type the name, description, date and time yourself, or tap the button to take the description and time from the parent.'
 });
 FRAG.unshift([/Để trống thì dùng tên nhiệm vụ tuần: /, 'Leave empty to use the weekly task name: ']);
+
+// ----- Nút biểu tượng và ⓘ -----
+Object.assign(EN, {
+  'Giải thích': 'Explain', 'Thêm việc': 'Add task', 'Thêm khối': 'Add block', 'Đã chọn': 'Selected',
+  '⟲ Khôi phục': '⟲ Restore', '🗑 Xóa': '🗑 Delete', 'Xem thêm # bài nữa': 'Show # more entries'
+});
+FRAG.unshift([/^Xem thêm (\d+) bài nữa$/, 'Show $1 more entries']);

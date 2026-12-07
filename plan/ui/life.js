@@ -1,5 +1,6 @@
 // Tab Cuộc sống: cấp MỤC ĐÍCH. Tầm nhìn, lĩnh vực + mục tiêu dài hạn, danh sách các chu kỳ đã qua.
 import { esc, pct, fmtDMY, addDays } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { WEEKS, GROUPS } from '../schema.js';
 import { cycleScore } from '../score.js';
 import { route } from '../router.js';
@@ -12,13 +13,13 @@ export function render(root, app) {
   const goalsAll = cycles.flatMap((c) => store.goals(c.id).map((g) => Object.assign({}, g, { cycleName: c.name })));
   let h = '<div class="pl"><div class="paper notes"><h2>Tầm nhìn cuộc sống</h2><textarea data-vision rows="4" placeholder="Bạn muốn cuộc sống của mình ra sao? Vì sao?">' + esc(life.vision) + '</textarea></div>';
   h += '<div class="paper"><h2>Các lĩnh vực</h2>';
-  if (!life.areas.length) h += '<p class="muted">Chia cuộc sống thành vài lĩnh vực (Sức khỏe, Gia đình, Nghề nghiệp, Tài chính…). Mỗi mục tiêu 12 tuần sẽ gắn với một lĩnh vực.</p>';
+  if (!life.areas.length) h += tiprow('Chia cuộc sống thành vài lĩnh vực (Sức khỏe, Gia đình, Nghề nghiệp, Tài chính…). Mỗi mục tiêu 12 tuần sẽ gắn với một lĩnh vực.');
   h += life.areas.map((a) => {
     const gs = goalsAll.filter((g) => g.areaId === a.id);
     return '<div class="item"><b>' + esc(a.name) + '</b><div class="muted" style="white-space:pre-line">' + (a.longGoal ? esc(a.longGoal) : 'Chưa có mục tiêu dài hạn') + '</div>' +
       (gs.length ? '<div style="margin-top:6px;font-size:13px">' + gs.slice(0, 6).map((g) => '<a href="' + route.goal(g.id) + '" style="display:block;padding:2px 0">' + (g.done ? '✓ ' : '• ') + esc(g.name) + ' <span class="muted">' + esc(g.cycleName) + '</span></a>').join('') + (gs.length > 6 ? '<span class="muted">… và ' + (gs.length - 6) + ' mục tiêu khác</span>' : '') + '</div>' : '') +
       '<div class="btnrow"><button type="button" class="lnk" data-act="editarea" data-id="' + esc(a.id) + '">Sửa</button><button type="button" class="lnk" style="color:var(--bad)" data-act="delarea" data-id="' + esc(a.id) + '">Xóa</button></div></div>';
-  }).join('') + '<div class="btnrow"><button type="button" class="alt" data-act="addarea">+ Thêm lĩnh vực</button></div></div>';
+  }).join('') + '<div class="btnrow">' + ib('＋', 'Thêm lĩnh vực', 'data-act="addarea"') + '</div></div>';
   h += '<div class="paper"><h2>Các chu kỳ 12 tuần</h2>';
   if (!cycles.length) h += '<p class="muted">Chưa có chu kỳ nào.</p>';
   h += cycles.map((c) => {

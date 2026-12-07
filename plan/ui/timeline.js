@@ -1,6 +1,7 @@
 // Sơ đồ thời gian (dạng thanh ngang) cho ba mức: trong ngày (theo giờ), trong tuần (theo ngày), cả 12 tuần (theo tuần).
 // Chỉ để xem. Mọi hàm trả chuỗi HTML; không ghi dữ liệu.
 import { esc, toMin, WD_SHORT, weekDates, fmtDM, weekday, weekOf } from '../util.js';
+import { tiprow } from './dom.js';
 import { route } from '../router.js';
 import { BLOCK_COLORS, GROUPS, WEEKS } from '../schema.js';
 
@@ -63,7 +64,7 @@ export function weekTimeline(store, cy, week, todayYmd) {
   for (const b of blocks) {
     h += '<div class="tl-row"><span class="tl-lab" title="' + esc(b.name) + '">' + esc(b.name) + '<small>' + range(b) + '</small></span><div class="tl-track tl-wk">' + dates.map((d, i) => b.days.includes(i + 1) ? '<span class="tl-cell"><a class="tl-bar blk" style="background:' + (BLOCK_COLORS[b.color] || BLOCK_COLORS.blue) + '" data-act="editblock" data-id="' + esc(b.id) + '" title="' + esc(b.start) + '–' + esc(b.end) + '"></a></span>' : '<span class="tl-cell"></span>').join('') + '</div></div>';
   }
-  return h + '</div>' + legend(LEG_GROUPS.concat([['#6b7280', 'Khối thời gian (màu riêng)']])) + '<div class="muted sm">Giờ ghi ở bên trái mỗi dòng. Ô đậm = đã đánh giá 100%, ô nhạt = chưa xong.</div>';
+  return h + '</div>' + legend(LEG_GROUPS.concat([['#6b7280', 'Khối thời gian (màu riêng)']])) + '' + tiprow('Giờ ghi ở bên trái mỗi dòng. Ô đậm = đã đánh giá 100%, ô nhạt = chưa xong.');
 }
 
 /** Cả 12 tuần: cột là 12 tuần, mỗi nhiệm vụ 12 tuần một thanh từ tuần bắt đầu đến tuần kết thúc, đậm dần theo số việc đã xong. */
@@ -84,5 +85,5 @@ export function cycleTimeline(store, cy, currentWeek) {
     }
     h += '</div></div>';
   }
-  return h + '</div>' + legend(LEG_GROUPS) + '<div class="muted sm">Mỗi ô là một tuần. Ô càng đậm thì tuần đó càng nhiều việc đã xong; ô rất nhạt là tuần chưa có việc ngày. Chạm một ô để mở tuần đó.</div>';
+  return h + '</div>' + legend(LEG_GROUPS) + '' + tiprow('Mỗi ô là một tuần. Ô càng đậm thì tuần đó càng nhiều việc đã xong; ô rất nhạt là tuần chưa có việc ngày. Chạm một ô để mở tuần đó.');
 }

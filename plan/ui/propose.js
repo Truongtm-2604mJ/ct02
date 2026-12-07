@@ -1,6 +1,7 @@
 // Màn hình "Gợi ý từ kế hoạch": liệt kê những nhiệm vụ tuần và việc ngày CÓ THỂ tạo từ cấp trên.
 // App không tự tạo gì; chỉ những mục được tích mới được tạo.
 import { esc, WD_SHORT, fmtDM } from '../util.js';
+import { ib, tip, tiprow } from './dom.js';
 import { GROUPS } from '../schema.js';
 import { proposeFill, applyFill } from '../autofill.js';
 import { toast } from './dom.js';
@@ -15,14 +16,14 @@ export function open(app, cycleId, week, after) {
     const groups = new Map();
     for (const d of p.days) { const k = d.weekKey || d.taskWeekId; if (!groups.has(k)) groups.set(k, { weekKey: d.weekKey, name: d.name, group: d.group, days: [] }); groups.get(k).days.push(d); }
     for (const w of p.weekTasks) if (!groups.has(w.key)) groups.set(w.key, { weekKey: w.key, name: w.name, group: w.group, days: [] });
-    let h = '<div class="pl"><div class="paper"><p class="muted" style="margin-top:0">Danh sách này lấy từ cấp trên. Tích những mục bạn muốn tạo, bỏ tích mục không cần. Việc trùng giờ vẫn tạo được, sẽ có nhãn đỏ để bạn dời giờ sau.</p><form data-pf>';
+    let h = '<div class="pl"><div class="paper">' + tiprow('Danh sách này lấy từ cấp trên. Tích những mục bạn muốn tạo, bỏ tích mục không cần. Việc trùng giờ vẫn tạo được, sẽ có nhãn đỏ để bạn dời giờ sau.') + '<form data-pf>';
     for (const [k, g] of groups) {
       const isNew = !!g.weekKey;
       h += '<div class="pgrp"><label class="chk"><input type="checkbox" data-wk="' + esc(k) + '" ' + (isNew ? 'data-key="' + esc(g.weekKey) + '" checked' : 'checked disabled') + '> <b>' + esc(g.name) + '</b> <span class="tag">' + GROUPS[g.group] + '</span>' + (isNew ? ' <span class="muted">(nhiệm vụ tuần mới)</span>' : '') + '</label>';
       h += g.days.map((d) => '<label class="chk pday"><input type="checkbox" data-key="' + esc(d.key) + '" data-parent="' + esc(k) + '" checked> ' + WD_SHORT[new Date(d.date + 'T00:00:00Z').getUTCDay() || 7] + ' ' + fmtDM(d.date) + ' · ' + esc(d.start) + '–' + esc(d.end) + (d.clash.length ? ' <span class="clash">Trùng giờ với ' + esc(d.clash.join(', ')) + '</span>' : '') + '</label>').join('');
       h += '</div>';
     }
-    h += '</form><div class="btnrow"><button type="button" class="act" data-act="apply">Tạo các mục đã tích</button><button type="button" class="alt" data-act="none">Bỏ tích tất cả</button></div><div class="err" role="alert"></div></div></div>';
+    h += '</form><div class="btnrow">' + ib('✓', 'Tạo các mục đã tích', 'data-act="apply"', 'act') + ib('☐', 'Bỏ tích tất cả', 'data-act="none"') + '</div><div class="err" role="alert"></div></div></div>';
     body.innerHTML = h;
     const form = body.querySelector('[data-pf]');
     const count = () => form.querySelectorAll('input[data-key]:checked').length;

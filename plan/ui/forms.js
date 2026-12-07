@@ -1,10 +1,11 @@
 // Biểu mẫu cho từng cấp. Mỗi biểu mẫu chỉ tạo/sửa đúng cấp của nó; kiểm tra hợp lệ nằm ở store.
 import { esc, slotCount, isTime, toMin, addDays, mondayOf, today, weekday, WD_LONG, WD_SHORT } from '../util.js';
+import { ib, tip } from './dom.js';
 import { GROUPS, KINDS, MAX_SLOTS } from '../schema.js';
 import { formData } from './dom.js';
 import { dayChips, opts, weekOpts, segGroup } from './components.js';
 
-const F = (label, html, hint) => '<div class="fld2"><label>' + label + '</label>' + html + (hint ? '<div class="muted">' + hint + '</div>' : '') + '</div>';
+const F = (label, html, hint) => '<div class="fld2"><label>' + label + (hint ? ' ' + tip(hint.replace(/<[^>]*>/g, '')) : '') + '</label>' + html + '</div>';
 const inp = (name, v, ph, attrs = '') => '<input type="text" name="' + name + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '" autocomplete="off" ' + attrs + '>';
 const area = (name, v, rows = 3, ph = '') => '<textarea name="' + name + '" rows="' + rows + '" placeholder="' + esc(ph) + '" style="font-family:inherit;font-size:15px">' + esc(v || '') + '</textarea>';
 const timeIn = (name, v) => '<input type="time" name="' + name + '" value="' + esc(v || '') + '" step="300">';
@@ -60,7 +61,7 @@ export function task12Form(t, goals, goalId, settings) {
 
 /** Mô tả ngắn của cấp trên, hiện dưới ô "Kế thừa từ". */
 export const parentLine = (p) => p ? 'Cấp trên: <b>' + esc(p.name) + '</b> · ' + esc(p.start) + '–' + esc(p.end) + (p.days ? ' · ' + p.days.map((d) => WD_SHORT[d]).join(' ') + ' (' + p.days.length + ' ngày/tuần)' : '') : '';
-const inheritBox = (p, label) => '<div class="inh"><div class="muted" data-inh>' + parentLine(p) + '</div><button type="button" class="alt" data-act="inherit">' + label + '</button></div>';
+const inheritBox = (p, label) => '<div class="inh"><div class="muted" data-inh>' + parentLine(p) + '</div>' + ib('⤵', label, 'data-act="inherit"') + '</div>';
 
 export function taskWeekForm(w, candidates, week, settings) {
   const cand = w ? candidates.find((c) => c.id === w.task12Id) : candidates[0];
