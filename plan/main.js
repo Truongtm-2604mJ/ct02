@@ -44,8 +44,9 @@ const app = {
     try {
       const r = await sync.syncNow(store, c, today(), undefined, undefined, { manual: !!manual });
       if (r.changedPhone > 0) app.refresh();
-      if (manual) toast('Đã đồng bộ' + (r.changedPhone ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' : '') + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : ''));
-      else if (r.changedPhone || r.rejected.length) toast('Sheet: nhận ' + r.changedPhone + ' thay đổi' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối (xem Cài đặt)' : ''));
+      const ign = r.ignoredSheets && r.ignoredSheets.length ? ', bỏ qua bảng thiếu cột: ' + r.ignoredSheets.join(', ') : '';
+      if (manual) toast('Đã đồng bộ' + (r.changedPhone ? ': nhận ' + r.changedPhone + ' thay đổi từ Sheet' : '') + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối' : '') + ign);
+      else if (r.changedPhone || r.rejected.length || ign) toast('Sheet: nhận ' + r.changedPhone + ' thay đổi' + (r.rejected.length ? ', ' + r.rejected.length + ' dòng bị từ chối (xem Cài đặt)' : '') + ign);
       return r;
     } finally { pushing = 0; updatePill(); }
   }

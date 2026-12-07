@@ -162,7 +162,7 @@ export const TABLES = [
     remove: (st, id) => st.remove('goal', id)
   },
   {
-    key: 'tasks12', sheet: 'Nhiệm vụ 12 tuần', cols: [{ h: 'Mục tiêu' }, { h: 'Mã mục tiêu', id: true }, { h: 'Loại' }, { h: 'Nhiệm vụ' }, { h: 'Mô tả' }, { h: 'Ưu tiên' }, { h: 'Từ tuần' }, { h: 'Đến tuần' }, { h: 'Ngày' }, { h: 'Buổi/tuần' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Đang dùng' }],
+    key: 'tasks12', sheet: 'Nhiệm vụ 12 tuần', cols: [{ h: 'Mục tiêu' }, { h: 'Mã mục tiêu', id: true }, { h: 'Loại' }, { h: 'Nhiệm vụ' }, { h: 'Mô tả' }, { h: 'Ưu tiên', opt: true }, { h: 'Từ tuần' }, { h: 'Đến tuần' }, { h: 'Ngày' }, { h: 'Buổi/tuần' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Đang dùng' }],
     list: (st) => st.tasks12(), get: (st, id) => st.task12(id),
     cells: (t, st) => [L.goal(st, t.goalId), t.goalId, t.kind === 'habit' ? 'Thói quen' : 'Theo tuần', t.name, t.desc, priFmt(t.priority), t.fromWeek, t.toWeek, daysFmt(t.days), t.sessions, t.start, t.end, t.active ? 'Có' : 'Không'],
     parse: (r, st, base) => { const kind = kindOf(r['Loại']); const days = daysOf(r['Ngày']); return { goalId: resolve(st, 'goal', r['Mục tiêu'], r['Mã mục tiêu'], base, 'mục tiêu'), kind, name: norm(r['Nhiệm vụ']), desc: norm(r['Mô tả']), priority: priOf(r['Ưu tiên']), fromWeek: intIn(r['Từ tuần'], 'Từ tuần', 1, 12), toWeek: intIn(r['Đến tuần'], 'Đến tuần', 1, 12), days, sessions: kind === 'habit' ? days.length : intIn(r['Buổi/tuần'], 'Buổi/tuần', 1, 7), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), active: !/^(không|khong|no|false|0)$/i.test(norm(r['Đang dùng'])) }; },
@@ -170,7 +170,7 @@ export const TABLES = [
     remove: (st, id) => st.remove('task12', id)
   },
   {
-    key: 'tasksWeek', sheet: 'Nhiệm vụ tuần', cols: [{ h: 'Nhiệm vụ 12 tuần' }, { h: 'Mã nhiệm vụ 12 tuần', id: true }, { h: 'Tuần' }, { h: 'Nhiệm vụ tuần' }, { h: 'Mô tả' }, { h: 'Ưu tiên' }, { h: 'Các bước' }, { h: 'Buổi/tuần' }, { h: 'Ngày' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }],
+    key: 'tasksWeek', sheet: 'Nhiệm vụ tuần', cols: [{ h: 'Nhiệm vụ 12 tuần' }, { h: 'Mã nhiệm vụ 12 tuần', id: true }, { h: 'Tuần' }, { h: 'Nhiệm vụ tuần' }, { h: 'Mô tả' }, { h: 'Ưu tiên', opt: true }, { h: 'Các bước' }, { h: 'Buổi/tuần' }, { h: 'Ngày' }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }],
     list: (st) => st.tasksWeek(), get: (st, id) => st.taskWeek(id),
     cells: (w, st) => [L.task12(st, w.task12Id), w.task12Id, w.week, w.name, w.desc, priFmt(w.priority), stepsFmt(w.steps), w.sessions, daysFmt(w.days), w.start, w.end],
     parse: (r, st, base, old) => ({ task12Id: resolve(st, 'task12', r['Nhiệm vụ 12 tuần'], r['Mã nhiệm vụ 12 tuần'], base, 'nhiệm vụ 12 tuần'), week: intIn(r['Tuần'], 'Tuần', 1, 12), name: norm(r['Nhiệm vụ tuần']), desc: norm(r['Mô tả']), priority: priOf(r['Ưu tiên']), steps: stepsOf(r['Các bước'], old && old.steps), sessions: intIn(r['Buổi/tuần'], 'Buổi/tuần', 1, 7), days: daysOf(r['Ngày']), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc') }),
@@ -179,7 +179,7 @@ export const TABLES = [
     remove: (st, id) => st.remove('taskWeek', id)
   },
   {
-    key: 'tasksDay', sheet: 'Việc ngày', cols: [{ h: 'Nhiệm vụ tuần' }, { h: 'Mã nhiệm vụ tuần', id: true }, { h: 'Tên' }, { h: 'Mô tả' }, { h: 'Ưu tiên' }, { h: 'Ngày' }, { h: 'Thứ', ro: true }, { h: 'Nhóm', ro: true }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Vòng đã tô' }, { h: 'Tổng vòng', ro: true }, { h: 'Đánh giá %' }, { h: 'Xong', ro: true }, { h: 'Feedback' }],
+    key: 'tasksDay', sheet: 'Việc ngày', cols: [{ h: 'Nhiệm vụ tuần' }, { h: 'Mã nhiệm vụ tuần', id: true }, { h: 'Tên', opt: true }, { h: 'Mô tả', opt: true }, { h: 'Ưu tiên', opt: true }, { h: 'Ngày' }, { h: 'Thứ', ro: true }, { h: 'Nhóm', ro: true }, { h: 'Bắt đầu' }, { h: 'Kết thúc' }, { h: 'Vòng đã tô' }, { h: 'Tổng vòng', ro: true }, { h: 'Đánh giá %' }, { h: 'Xong', ro: true }, { h: 'Feedback' }],
     list: (st) => st.tasksDay(), get: (st, id) => st.taskDay(id),
     cells: (d, st) => [L.taskWeek(st, d.taskWeekId), d.taskWeekId, d.name || '', d.desc || '', priFmt(d.priority), d.date, WD_SHORT[(new Date(dayNum(d.date) * 864e5).getUTCDay() || 7)], GROUPS[d.group], d.start, d.end, slotsFmt(d.doneSlots), d.slots, d.percent == null ? '' : d.percent, d.percent === 100 ? 'Có' : '', d.feedback],
     parse: (r, st, base) => { const pc = norm(r['Đánh giá %']); const p = pc === '' ? null : Number(pc.replace('%', '')); if (p !== null && ![0, 25, 50, 75, 100].includes(p)) bad('Đánh giá % phải là 0, 25, 50, 75 hoặc 100'); return { taskWeekId: resolve(st, 'taskWeek', r['Nhiệm vụ tuần'], r['Mã nhiệm vụ tuần'], base, 'nhiệm vụ tuần'), name: norm(r['Tên']), desc: norm(r['Mô tả']), priority: priOf(r['Ưu tiên']), date: dateOf(r['Ngày'], 'Ngày'), start: timeOf(r['Bắt đầu'], 'Bắt đầu'), end: timeOf(r['Kết thúc'], 'Kết thúc'), doneSlots: slotsOf(r['Vòng đã tô']), percent: p, feedback: norm(r['Feedback']) }; },
@@ -246,8 +246,11 @@ const eqv = (a, b) => !!a && !!b && a.length === b.length && a.every((x, i) => x
 function readTable(T, raw) {
   const out = { rows: [], ignored: null };
   if (!raw || !raw.headers || !raw.headers.length) return out;
-  const need = headersOf(T).slice(0, 1 + T.cols.length), have = raw.headers.map(norm);
-  if (need.some((h) => !have.includes(h))) { out.ignored = (raw.rows || []).some((r) => r.some((c) => norm(c) !== '')); return out; }
+  // Cột mới thêm sau (opt) được phép thiếu: Sheet bố cục cũ vẫn đọc được, ô thiếu coi như "không có thông tin" (giữ giá trị trong máy).
+  // Thiếu cột cốt lõi thì bỏ qua cả bảng và KHÔNG ghi đè bảng đó trên Sheet.
+  const have = raw.headers.map(norm), need = [COL_ID].concat(T.cols.filter((c) => !c.opt).map((c) => c.h));
+  if (need.some((h) => !have.includes(h))) { out.ignored = (raw.rows || []).some((r) => r.some((c) => norm(c) !== '')); out.skip = out.ignored; return out; }
+  out.missing = T.cols.filter((c) => c.opt && !have.includes(c.h)).map((c) => c.h);
   (raw.rows || []).forEach((cells, i) => {
     const o = {}; have.forEach((h, j) => { o[h] = cells[j]; });
     if (T.cols.every((c) => norm(o[c.h]) === '') && norm(o[COL_ID]) === '') return;   // dòng trống
@@ -287,7 +290,11 @@ export function merge(store, pulled, base, nowIso) {
     for (const row of sheet[T.key].rows) {
       if (row.handled) continue;
       let id = T.idFromRow ? tryId(T, row, true) : row.id; if (id === null) { reject(T, row, 'Mã (ngày) phải có dạng YYYY-MM-DD'); continue; }
-      const rec = id ? T.get(store, id) : null, sv = vec(T, row.cells);
+      const rec = id ? T.get(store, id) : null;
+      if (rec && sheet[T.key].missing && sheet[T.key].missing.length) {   // Sheet cũ thiếu cột mới: lấy giá trị trong máy cho các ô đó
+        const pc = T.cells(rec, store); T.cols.forEach((c, j) => { if (sheet[T.key].missing.includes(c.h)) { row.obj[c.h] = pc[j]; row.cells[j] = pc[j]; } });
+      }
+      const sv = vec(T, row.cells);
       const baseVec = id ? baseRows[id] : null;
       const apply = (isNew) => {
         const old = rec ? Object.assign({}, rec) : null;
@@ -323,6 +330,7 @@ export function merge(store, pulled, base, nowIso) {
   const out = {}, newBase = { rows: {}, labels: { cycle: {}, goal: {}, task12: {}, taskWeek: {} }, at: nowIso };
   for (const k of Object.keys(L)) LISTERS[k](store).forEach((i) => { newBase.labels[k][i] = L[k](store, i); });
   for (const T of TABLES) {
+    if (sheet[T.key].skip) { newBase.rows[T.key] = B.rows[T.key] || {}; continue; }   // bảng Sheet không đọc được: để nguyên trên Sheet, giữ mốc cũ
     const recs = sortFor(T, T.list(store)), rows = [], br = {}, keep = new Set(rejected[T.key].map((r) => r.row.id).filter(Boolean));
     for (const id of keep) if ((B.rows[T.key] || {})[id]) br[id] = B.rows[T.key][id];   // dòng đang lỗi: giữ mốc cũ để lần sau còn biết ai sửa
     for (const rec of recs) {

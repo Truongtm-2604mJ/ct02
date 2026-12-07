@@ -232,7 +232,7 @@ Object.assign(EN, {
   'Gửi thông báo thử': 'Send a test notification', 'Cho phép báo đúng giờ': 'Allow exact-time alerts',
   'Chỉ có trong ứng dụng Android (APK).': 'Only available in the Android app (APK).',
   'Android sẽ báo trước giờ bắt đầu của mỗi việc chưa xong trong 14 ngày tới, kể cả khi đã đóng app. Bản chạy trên trình duyệt không có tính năng này.': 'Android will notify you before each unfinished task starts, for the next 14 days, even when the app is closed. The browser version does not have this feature.',
-  'Quản lý · Phiên bản #': 'Manager · Version #',
+  'Quản lý · Phiên bản #': 'Manager · Version #', 'Quản lý · Phiên bản # · bản #': 'Manager · Version #1 · build #2',
   'Đang tắt nhắc việc.': 'Reminders are off.',
   'Chưa được cấp quyền thông báo. Hãy bật thông báo cho app trong cài đặt Android.': 'Notification permission has not been granted. Turn on notifications for the app in Android settings.',
   'Đã hẹn # nhắc việc sắp tới.': '# upcoming reminders scheduled.',
@@ -245,3 +245,4 @@ Object.assign(EN, {
 for (const [vi, en] of [['Công ty', 'Work'], ['Cá nhân', 'Personal']]) for (const [u, e] of [['giờ', 'h'], ['phút', 'min'], ['ngày', 'd']]) EN['Bắt đầu lúc #:# · ' + vi + ' · còn # ' + u] = 'Starts at #1:#2 · ' + en + ' · in #3 ' + e;
 
 EN['Lưu file sao lưu'] = 'Save backup file'; EN['Không tạo được file:'] = 'Could not create the file:';
+EN[', bỏ qua bảng thiếu cột:'] = ', skipped tables with missing columns:'; EN['bỏ qua bảng thiếu cột:'] = 'skipped tables with missing columns:'; EN['(bảng đó trên Sheet được giữ nguyên)'] = '(those tables on the Sheet were left untouched)';

@@ -210,7 +210,7 @@ export async function syncNow(store, conn, todayYmd, fetchFn, sleepFn, opts) {
       let newDigest = '';
       if (lite && snap && snap.digest) { const merged = Object.assign({}, pulled.tables, sendTables); store.setPullCache(snap.digest, merged); newDigest = snap.digest; } else store.clearPullCache();
       const sentBackup = !!payload.backup;
-      store.setSyncField({ lastDigest: newDigest, lastBackupDay: sentBackup ? todayYmd : st0.lastBackupDay || '', lastFull: todayYmd + '|' + LAYOUT, lastBackupHash: sentBackup || slim ? bh : st0.lastBackupHash, lastVersion: pulled.version || '', lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, scriptVersion: pulled.version || '' } });
+      store.setSyncField({ lastDigest: newDigest, lastBackupDay: sentBackup ? todayYmd : st0.lastBackupDay || '', lastFull: todayYmd + '|' + LAYOUT, lastBackupHash: sentBackup || slim ? bh : st0.lastBackupHash, lastVersion: pulled.version || '', lastReport: { at: now, fromSheet: report.fromSheet, created: report.created, deleted: report.deleted, toSheet: report.toSheet, overwrittenPhone: report.overwrittenPhone, overwrittenSheet: report.overwrittenSheet, rejected: report.rejected.length, ignored: report.ignoredSheets || [], scriptVersion: pulled.version || '' } });
       report.changedPhone = changed; return report;
     }
   } catch (e) { store.markSyncError(e.message); throw e; }
