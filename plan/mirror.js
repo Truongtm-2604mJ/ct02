@@ -18,7 +18,7 @@ export const norm = (v) => {
   if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
   return String(v).replace(/\r\n?/g, '\n').trim();
 };
-const yes = (v) => /^(x|✓|có|co|yes|true|1)$/i.test(norm(v));
+const yes = (v) => /^(x|✓|có|co|yes|true|1|xóa|xoá|xoa|delete)$/i.test(norm(v).normalize('NFC'));   // Sheets hay tự điền "x" thành "Xóa" (chữ tiêu đề cột) nên nhận cả chữ đó
 const bad = (msg) => { throw new Error(msg); };
 const numOrNull = (v, label) => { const t = norm(v).replace(',', '.'); if (t === '') return null; const x = Number(t); if (!Number.isFinite(x)) bad(label + ' phải là số'); return x; };
 const intIn = (v, label, a, b) => { const x = numOrNull(v, label); if (x == null || !Number.isInteger(x) || x < a || x > b) bad(label + ' phải là số nguyên từ ' + a + ' đến ' + b); return x; };
