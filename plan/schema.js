@@ -1,4 +1,6 @@
 // Hằng số và quy tắc dữ liệu của app Quản lý (phần Kế hoạch).
+/** Số phiên bản hiển thị trong Cài đặt; khớp versionName của app Android. */
+export const APP_VERSION = '1.0';
 export const WEEKS = 12;                  // 12 tuần; tổng kết ở cuối tuần 12
 export const MAX_SLOTS = 10;              // số vòng tròn tối đa trên một dòng việc ngày
 export const GROUPS = { company: 'Công ty', personal: 'Cá nhân' };

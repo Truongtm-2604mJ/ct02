@@ -165,3 +165,4 @@
 .pl .clash { display:inline; margin:0; font-size:12px; font-weight:400; opacity:.6; }
 .pl .prow.has-clash { background:none; }
 .pl .pname b .pri, .pl .item b .pri { font-size:11px; margin-right:2px; }
+.pl [hidden] { display:none !important; }

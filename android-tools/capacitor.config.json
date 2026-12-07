@@ -1,0 +1,9 @@
+{
+  "appId": "com.truongtm.quanly",
+  "appName": "Quản lý",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_quanly", "iconColor": "#1f6f5c" }
+  }
+}

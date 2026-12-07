@@ -12,6 +12,7 @@ import * as lifeV from './ui/life.js';
 import * as diaryV from './ui/diary.js';
 import * as detail from './ui/detail.js';
 import * as settingsV from './ui/settings.js';
+import * as rem from './reminders.js';
 
 const VIEWS = { hom: todayV, tuan: weekV, w12: cycleV, life: lifeV, dk: diaryV };
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -106,6 +107,12 @@ function applyHash() {
 }
 window.addEventListener('hashchange', applyHash);
 
+// Nhắc việc (chỉ chạy trong app Android): hẹn lại thông báo mỗi khi dữ liệu đổi, khi mở lại app và khi đổi cài đặt.
+let remTimer = null;
+app.planReminders = (ms = 1500) => { if (!rem.nativeSupported()) return; clearTimeout(remTimer); remTimer = setTimeout(async () => { app.remState = await rem.syncReminders(store); }, ms); };
+store.on(() => app.planReminders());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') app.planReminders(300); });
+
 window.Plan = { show, openSettings: () => (ready ? app.openSettings() : null), app, get ready() { return ready; } };
 
 (async function init() {
@@ -117,6 +124,7 @@ window.Plan = { show, openSettings: () => (ready ? app.openSettings() : null), a
   if (loadFailed) toast('Không mở được cơ sở dữ liệu trong máy. Dữ liệu chỉ lưu tạm trong phiên này, hãy xuất file sao lưu.', 8000);
   document.documentElement.dataset.plReady = '1';
   setTimeout(pullIfStale, 1500);
+  app.planReminders(2500);
 })();
 
 // Dấu ⓘ: chạm để đọc phần giải thích (bắt ở giai đoạn capture để không kích hoạt dòng bên dưới).

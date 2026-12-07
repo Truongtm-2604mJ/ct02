@@ -5,6 +5,8 @@ import { backupFileName, serialize, parseBackup, summary, markBackedUp } from '.
 import * as sync from '../sync.js';
 import { toast, confirmBox } from './dom.js';
 import { delegate } from './dom.js';
+import * as rem from '../reminders.js';
+import { APP_VERSION } from '../schema.js';
 
 const fmtAt = (iso) => (iso ? new Date(iso).toLocaleString('vi-VN') : 'chưa lần nào');
 
@@ -28,12 +30,28 @@ export function open(app) {
       '<div class="paper"><h2>Thiết lập</h2><div class="two"><div class="fld2"><label>Một khối (phút)</label><select data-set="slotMinutes">' + [15, 20, 30, 45, 60].map((m) => '<option' + (st.slotMinutes === m ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></div><div class="fld2"><label>Tối rảnh từ (mặc định)</label><select data-set="defaultFreeFrom">' + ['20:00', '21:00', '22:00', '23:00'].map((t) => '<option' + (st.defaultFreeFrom === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div></div>' + tiprow('Đổi độ dài khối chỉ áp dụng cho việc tạo hoặc sửa từ nay về sau.') + '' +
       '<div class="two" style="margin-top:8px"><div class="fld2"><label>Ngưỡng đạt công ty mặc định (%)</label><input type="number" data-th="company" min="1" max="100" value="' + Math.round(st.thresholds.company * 100) + '"></div><div class="fld2"><label>Ngưỡng đạt cá nhân mặc định (%)</label><input type="number" data-th="personal" min="1" max="100" value="' + Math.round(st.thresholds.personal * 100) + '"></div></div>' + tiprow('Áp dụng cho chu kỳ tạo mới. Chu kỳ đang chạy sửa ở tab 12 tuần.') + '' +
       '<div class="fld2" style="margin-top:8px"><label>Mở app vào</label><select data-home><option value="plan">Kế hoạch (Hôm nay)</option><option value="spend">Chi tiêu</option></select></div></div>' +
-      '<div class="paper"><h2>Nhắc việc ' + tip('Thông báo đúng giờ làm việc sẽ có khi đóng gói thành app Android (APK). Bản chạy trên trình duyệt chưa gửi được thông báo nền một cách đáng tin cậy.') + '</h2></div>';
+      '<div class="paper"><h2>Nhắc việc ' + tip('Android sẽ báo trước giờ bắt đầu của mỗi việc chưa xong trong 14 ngày tới, kể cả khi đã đóng app. Bản chạy trên trình duyệt không có tính năng này.') + '</h2>' + (rem.nativeSupported() ?
+        '<label class="chk"><input type="checkbox" data-rem-on ' + (rem.getPrefs().on ? 'checked' : '') + '> Nhắc trước giờ bắt đầu việc</label>' +
+        '<div class="fld2" style="margin-top:6px"><label>Nhắc trước</label><select data-rem-min>' + rem.REMIND_OPTIONS.map((m) => '<option value="' + m + '"' + (rem.getPrefs().min === m ? ' selected' : '') + '>' + rem.leadLabel(m) + '</option>').join('') + '</select></div>' +
+        '<div class="btnrow">' + ib('🔔', 'Gửi thông báo thử', 'data-act="remtest"') + ib('⏰', 'Cho phép báo đúng giờ', 'data-act="remexact" hidden') + '</div><div class="muted sm" data-rem-msg></div>'
+        : '<p class="muted">Chỉ có trong ứng dụng Android (APK).</p>') + '</div>' +
+      '<div class="muted sm" style="text-align:center;margin:6px 0 14px">Quản lý · Phiên bản ' + APP_VERSION + '</div>';
     body.innerHTML = ''; body.appendChild(box);
     box.querySelector('[data-home]').value = localStorage.getItem('ct.home') || 'plan';
     const msg = (t, ok) => { const m = box.querySelector('[data-msg]'); m.textContent = t; m.style.color = ok ? 'var(--acc)' : 'var(--bad)'; };
     delegate(box, 'click', {
-      export: () => {
+      export: async () => {
+        // App Android (WebView) không tải được file kiểu trình duyệt: ghi file tạm rồi mở bảng chia sẻ để lưu / gửi đi.
+        const C = window.Capacitor, P = C && C.isNativePlatform && C.isNativePlatform() ? C.Plugins : null;
+        if (P && P.Filesystem && P.Share) {
+          const name = backupFileName();
+          try {
+            const f = await P.Filesystem.writeFile({ path: name, data: serialize(store), directory: 'CACHE', encoding: 'utf8' });
+            await P.Share.share({ title: name, files: [f.uri], dialogTitle: 'Lưu file sao lưu' });
+            markBackedUp(store); toast('Đã tạo file ' + name); app.sheet.refresh();
+          } catch (e) { if (!/cancel/i.test(String(e && e.message || e))) toast('Không tạo được file: ' + (e && e.message || e)); }
+          return;
+        }
         const blob = new Blob([serialize(store)], { type: 'application/json' }), a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = backupFileName(); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         markBackedUp(store); toast('Đã tạo file ' + a.download); app.sheet.refresh();
@@ -54,6 +72,25 @@ export function open(app) {
         try { const c = await sync.restore(store, app.conn()); app.refresh(); msg('Đã khôi phục: ' + c.tasksDay + ' việc ngày, ' + c.goals + ' mục tiêu.', true); app.sheet.refresh(); } catch (e) { msg(e.message, false); }
       }
     });
+    // Nhắc việc (chỉ có trong app Android)
+    const remMsg = (t) => { const m = box.querySelector('[data-rem-msg]'); if (m) m.textContent = t; };
+    const remRefresh = async () => {
+      if (!rem.nativeSupported()) return;
+      const r = await rem.syncReminders(store); app.remState = r;
+      const ex = box.querySelector('[data-act=remexact]'); if (ex) ex.hidden = (await rem.exactState()) === 'granted';
+      remMsg(r.state === 'off' ? 'Đang tắt nhắc việc.' : r.state === 'denied' ? 'Chưa được cấp quyền thông báo. Hãy bật thông báo cho app trong cài đặt Android.' : r.state === 'error' ? 'Không hẹn được thông báo: ' + r.error : 'Đã hẹn ' + r.scheduled + ' nhắc việc sắp tới.');
+    };
+    box.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-act=remtest]'), x = e.target.closest('[data-act=remexact]');
+      if (b) { if ((await rem.permissionState()) !== 'granted') await rem.askPermission(); toast((await rem.sendTest(5)) ? 'Thông báo thử sẽ hiện sau vài giây.' : 'Máy này chưa hỗ trợ thông báo.'); }
+      if (x) await rem.openExactSettings();
+    });
+    box.addEventListener('change', async (e) => {
+      const t = e.target; if (!(t.matches && (t.matches('[data-rem-on]') || t.matches('[data-rem-min]')))) return;
+      if (t.matches('[data-rem-on]')) { rem.setPrefs({ on: t.checked }); if (t.checked) await rem.askPermission(); } else rem.setPrefs({ min: +t.value });
+      await remRefresh();
+    });
+    remRefresh();
     box.querySelector('[data-file]').addEventListener('change', async (e) => {
       const f = e.target.files[0]; if (!f) return;
       try {

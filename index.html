@@ -1110,7 +1110,7 @@ refreshTk = tracked('tkRefresh', refreshTk); $('tkRefresh').onclick = function (
 renderNet(); renderLists(); renderSrv(); renderBal(); renderAcc(); renderFund(); flush().then(function () { refreshAll(true); });
 var HOME = localStorage.getItem('ct.home') || 'plan';
 document.addEventListener('DOMContentLoaded', function () { showTab(HOME === 'plan' ? 'hom' : 'nhap'); });
-if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 </script>
 <script type="module" src="plan/appearance.js"></script>
 <script type="module" src="plan/main.js"></script>

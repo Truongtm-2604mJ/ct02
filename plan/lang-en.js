@@ -225,3 +225,23 @@ Object.assign(EN, {
   'Trùng giờ': 'Overlap'
 });
 FRAG.unshift([/^· (\d+) khối$/, '· $1 block(s)']);
+
+// ----- nhắc việc (app Android) & phiên bản -----
+Object.assign(EN, {
+  'Nhắc việc': 'Reminders', 'Nhắc trước giờ bắt đầu việc': 'Remind me before a task starts', 'Nhắc trước': 'Remind me',
+  'Gửi thông báo thử': 'Send a test notification', 'Cho phép báo đúng giờ': 'Allow exact-time alerts',
+  'Chỉ có trong ứng dụng Android (APK).': 'Only available in the Android app (APK).',
+  'Android sẽ báo trước giờ bắt đầu của mỗi việc chưa xong trong 14 ngày tới, kể cả khi đã đóng app. Bản chạy trên trình duyệt không có tính năng này.': 'Android will notify you before each unfinished task starts, for the next 14 days, even when the app is closed. The browser version does not have this feature.',
+  'Quản lý · Phiên bản #': 'Manager · Version #',
+  'Đang tắt nhắc việc.': 'Reminders are off.',
+  'Chưa được cấp quyền thông báo. Hãy bật thông báo cho app trong cài đặt Android.': 'Notification permission has not been granted. Turn on notifications for the app in Android settings.',
+  'Đã hẹn # nhắc việc sắp tới.': '# upcoming reminders scheduled.',
+  'Thông báo thử sẽ hiện sau vài giây.': 'The test notification will appear in a few seconds.',
+  'Máy này chưa hỗ trợ thông báo.': 'This device does not support notifications.',
+  'Thông báo thử': 'Test notification', 'Nếu bạn thấy dòng này thì nhắc việc hoạt động.': 'If you can see this, reminders are working.',
+  'Việc cần làm': 'Task',
+  '# phút': '# min', '# ngày': '# day(s)'
+});
+for (const [vi, en] of [['Công ty', 'Work'], ['Cá nhân', 'Personal']]) for (const [u, e] of [['giờ', 'h'], ['phút', 'min'], ['ngày', 'd']]) EN['Bắt đầu lúc #:# · ' + vi + ' · còn # ' + u] = 'Starts at #1:#2 · ' + en + ' · in #3 ' + e;
+
+EN['Lưu file sao lưu'] = 'Save backup file'; EN['Không tạo được file:'] = 'Could not create the file:';
