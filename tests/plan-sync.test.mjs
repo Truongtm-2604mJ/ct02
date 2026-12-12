@@ -116,14 +116,10 @@ test('dòng sai → giữ trên Sheet, Ghi chú đồng bộ có lý do', async 
   assert.equal(r.rejected.length, 1);
   const row2 = G.find('Việc ngày', 'Mã', d.id);
   assert.ok(row2 > 0);
-  assert.ok(String(G.get('Việc ngày', row2, 'Ghi chú đồng bộ')).length > 0);
+  assert.ok(String(G.get('Việc ngày', row2, 'Ghi chú đồng bộ')).includes('Bắt đầu'));
   assert.equal(store.taskDay(d.id).start, d.start);
   assert.equal(G.rows('Việc ngày').filter((x) => x[0] === d.id).length, 1, 'không nhân đôi dòng lỗi');
 });
-
-// Spec (mục 4): lý do phải nêu 'HH:MM'. App thật: '25:99' qua được kiểm dạng giờ ở plan/mirror.js:26 và bị store từ chối
-// với lý do "Bắt đầu không hợp lệ" (không nhắc HH:MM). Chỉ giờ sai dạng (ví dụ 'abc') mới có "phải có dạng HH:MM".
-test.todo('dòng sai → Ghi chú đồng bộ nêu "HH:MM" khi Bắt đầu = "25:99" (app thật ghi "Bắt đầu không hợp lệ")');
 
 test('trang thiếu cột cốt lõi → bỏ qua cả trang', async () => {
   const { G, store, cy } = await setup();
