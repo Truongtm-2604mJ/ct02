@@ -4,7 +4,7 @@
 //  - Mỗi dòng Sheet có cột "Mã". Dòng không có mã là dòng mới.
 //  - So từng dòng với "mốc" (các dòng đã gửi lần đồng bộ trước):
 //      chỉ Sheet đổi -> nhận về máy; chỉ máy đổi -> giữ, gửi lên Sheet; cả hai đổi -> bản sửa sau cùng thắng.
-//  - Xóa trong Sheet = điền cột "Xóa". Dòng bị xóa hẳn khỏi Sheet không bị coi là xóa: dòng được khôi phục ở lần gửi sau.
+//  - Xóa trong Sheet = điền cột "Xóa". Dòng bị xóa hẳn khỏi Sheet không bị coi là xóa: dòng được khôi phục ở lần gửi sau. Dòng đánh Xóa mà máy không có thì bỏ khỏi Sheet.
 //  - Dòng sai (thiếu tên, sai giờ, không tìm thấy mục cha...) không được nhận; dòng giữ nguyên trong Sheet kèm lý do ở cột "Ghi chú đồng bộ".
 import { GROUPS, KINDS, PRIORITY, DIARY_MAX_TITLE, DIARY_MAX_BODY, BLOCK_COLORS, BLOCK_NAME_MAX } from './schema.js';
 import { WD_SHORT, isDate, isTime, pad, dayNum, fromDayNum, sortBy } from './util.js';
@@ -283,7 +283,7 @@ export function merge(store, pulled, base, nowIso, defs) {
     for (const row of sheet[T.key].rows) {
       if (!row.del) continue;
       const id = T.idFromRow ? tryId(T, row) : row.id;
-      if (!id || !T.get(store, id)) continue;
+      if (!id || !T.get(store, id)) { row.handled = 'deleted'; continue; }   // máy chưa từng có dòng này: bỏ khỏi Sheet, không tính là xóa
       try { T.remove(store, id); rep.deleted++; changes.n++; row.handled = 'deleted'; } catch (e) { reject(T, row, 'Không xóa được: ' + e.message); row.handled = 'rejected'; }
     }
   }

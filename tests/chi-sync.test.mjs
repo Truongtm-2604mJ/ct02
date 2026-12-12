@@ -89,3 +89,12 @@ test('danh sách chọn đúng cột', async () => {
   assert.ok(cats.includes('Chuyển khoản'));
   assert.deepEqual(G.validation(J, G.col(J, 'Tài khoản') + 1), ['VTM', 'VCB']);
 });
+
+test('dòng Nhật ký mới sai mục đánh Xóa rơi khỏi Sheet', async () => {
+  const { G, store } = await setup();
+  await run(store, G);
+  G.addRow('Nhật ký', { 'Ngày': '2026-12-10', 'Mục': 'Không có', 'Xóa': 'x' });
+  const r = await run(store, G);
+  assert.deepEqual(r.rejected, []);
+  assert.equal(G.rows('Nhật ký').length, 3);
+});

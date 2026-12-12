@@ -519,3 +519,24 @@ test('gói gửi rút gọn: không đổi thì không gửi lại bản sao lư
   const s6 = await mkPlanStore(); await sync.restore(s6, G.conn, G.fetchFn);
   assert.equal(s6.diary('2026-12-06').body, 'Một');
 });
+
+test('dòng có mã lạ, nội dung sai, đánh Xóa → rơi khỏi Sheet, không bị từ chối', async () => {
+  const { G, store } = await setup();
+  await run(store, G);
+  G.addRow('Việc ngày', { 'Mã': 'td_khong_co', 'Ngày': '2026-12-09', 'Bắt đầu': '25:99', 'Xóa': 'x' });
+  assert.ok(G.find('Việc ngày', 'Mã', 'td_khong_co') > 0);
+  const r = await run(store, G);
+  assert.deepEqual(r.rejected, []);
+  assert.equal(G.find('Việc ngày', 'Mã', 'td_khong_co'), -1);
+});
+
+test('dòng mới không mã đánh Xóa rơi khỏi Sheet', async () => {
+  const { G, store } = await setup();
+  await run(store, G);
+  const n = G.rows('Mục tiêu').length;
+  G.addRow('Mục tiêu', { 'Mục tiêu': '', 'Xóa': 'Xóa' });
+  const r = await run(store, G);
+  assert.deepEqual(r.rejected, []);
+  assert.equal(G.rows('Mục tiêu').length, 2);
+  assert.equal(n, 2);
+});
