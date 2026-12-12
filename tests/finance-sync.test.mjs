@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { syncNow } from '../chi/sync.js';
-import { createEngine } from '../chi/engine.js';
+import { syncNow } from '../finance/sync.js';
+import { createEngine } from '../finance/engine.js';
 import { makeGoogle } from './helpers/fake-google.mjs';
 import { mkChiStore } from './helpers/stores.mjs';
 
 const TODAY = '2026-12-15', J = 'Nhật ký', AMT = 'Số tiền (nghìn, âm = chi)';
 const run = (store, G, opts) => syncNow(store, G.conn, TODAY, G.fetchFn, () => Promise.resolve(), opts);
 // Ba khoản (không có chuyển khoản, vì chuyển khoản ghi 2 dòng nên Nhật ký sẽ có 5 dòng).
-const setup = async (gopts = { script: 'Chi' }) => {
+const setup = async (gopts = { script: 'Finance' }) => {
   const G = makeGoogle(gopts), store = await mkChiStore(), eng = createEngine(store, { today: () => TODAY });
   await eng.call('add', { date: '2026-12-01', cat: 'Lương', amount: 10000 });
   await eng.call('add', { date: '2026-12-08', cat: 'Ăn trưa', amount: 50 });
@@ -73,7 +73,7 @@ test('thêm dòng trên Sheet (Mã trống) → máy nhận, Sheet được đi�
 });
 
 test('Sheet chưa có múi giờ → script tự đặt', async () => {
-  const { G, store } = await setup({ script: 'Chi', tz: '' });
+  const { G, store } = await setup({ script: 'Finance', tz: '' });
   const tzNow = () => G.ctx.SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   assert.equal(tzNow(), '');
   await assert.doesNotReject(run(store, G));

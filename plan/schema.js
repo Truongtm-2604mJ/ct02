@@ -2,7 +2,7 @@
 /** Số phiên bản hiển thị trong Cài đặt; khớp versionName của app Android. */
 export const APP_VERSION = '1.0';
 /** Số bản dựng (tăng mỗi lần sửa), hiện cạnh phiên bản để biết máy đang chạy bản nào. */
-export const APP_BUILD = 40;
+export const APP_BUILD = 41;
 export const WEEKS = 12;                  // 12 tuần; tổng kết ở cuối tuần 12
 export const MAX_SLOTS = 10;              // số vòng tròn tối đa trên một dòng việc ngày
 export const GROUPS = { company: 'Công ty', personal: 'Cá nhân' };

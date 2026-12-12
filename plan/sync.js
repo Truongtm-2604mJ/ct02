@@ -152,7 +152,7 @@ const SCRIPT_LITE = '2026-12-08';   // script từ bản này: có hành động
 const SCRIPT_SLIM = '2026-12-07';   // script từ bản này trở đi nhận gói gửi rút gọn (không kèm bản sao lưu khi không đổi)
 /**
  * Tạo hàm đồng bộ cho một nhóm dữ liệu. cfg: { merge(store, pulled, base, now), names, derived(store, today), guide(), layout, lite, slim }.
- * Kế hoạch dùng cấu hình mặc định bên dưới; Chi tiêu dùng cấu hình riêng (chi/sync.js).
+ * Kế hoạch dùng cấu hình mặc định bên dưới; Chi tiêu dùng cấu hình riêng (finance/sync.js).
  */
 export function makeSyncNow(cfg) {
   const EDIT_SHEETS = cfg.names, LAYOUT = cfg.layout, SCRIPT_LITE = cfg.lite, SCRIPT_SLIM = cfg.slim, buildDerived = cfg.derived, guideRows = cfg.guide || (() => undefined);

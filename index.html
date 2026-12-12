@@ -445,7 +445,7 @@ function newId() {
   return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
 }
 var core = makeCore(window.localStorage, function (u, o) { return fetch(u, o); }, newId);
-// Chi tiêu bản mới (lưu trong máy, đồng bộ hai chiều với Sheet mới): mọi lời gọi chuyển sang bộ xử lý trong máy (chi/main.js).
+// Chi tiêu bản mới (lưu trong máy, đồng bộ hai chiều với Sheet mới): mọi lời gọi chuyển sang bộ xử lý trong máy (finance/main.js).
 var CHI_LOCAL = localStorage.getItem('ct.mode') === 'local';
 var chiReady = new Promise(function (r) { window.__chiResolve = r; });
 (function () {
@@ -680,7 +680,7 @@ function renderChiState() {
   $('chiState').textContent = (st.lastPushAt ? 'Đồng bộ lần cuối: ' + new Date(st.lastPushAt).toLocaleString('vi-VN') + '. ' : 'Chưa đồng bộ lần nào. ') +
     (st.dirty ? 'Có thay đổi chưa gửi. ' : '') + (rp && rp.rejected ? rp.rejected + ' dòng trên Sheet bị từ chối (xem cột "Ghi chú đồng bộ"). ' : '') + (st.error ? 'Lỗi: ' + st.error : '');
 }
-// renderNet là hàm toàn cục (window.renderNet), chi/main.js gọi được trực tiếp
+// renderNet là hàm toàn cục (window.renderNet), finance/main.js gọi được trực tiếp
 window.chiAfterSync = function () { lastAll = 0; refreshAll(true); renderNet(); };
 $('chiSwitch').onclick = async function () {
   var code = $('code2').value.trim(); if (!code) return say('chiMsg', 'Dán mã kết nối của Sheet Chi tiêu mới', 'bad');
@@ -1195,6 +1195,6 @@ if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNat
 </script>
 <script type="module" src="plan/appearance.js"></script>
 <script type="module" src="plan/main.js"></script>
-<script type="module" src="chi/main.js"></script>
+<script type="module" src="finance/main.js"></script>
 </body>
 </html>

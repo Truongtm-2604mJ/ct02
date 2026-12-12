@@ -1,4 +1,4 @@
-// Đồng bộ Chi tiêu với Google Sheet "Chi tiêu" (script Chi.gs). Dùng chung cơ chế đồng bộ của Kế hoạch.
+// Đồng bộ Chi tiêu với Google Sheet "Chi tiêu" (script Finance.gs). Dùng chung cơ chế đồng bộ của Kế hoạch.
 import { makeSyncNow, call, parseConnection, undoLastSync } from '../plan/sync.js';
 import { merge, EDIT_SHEETS, buildKy } from './mirror.js';
 import { ensurePeriods } from './engine.js';

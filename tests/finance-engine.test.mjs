@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkChiStore } from './helpers/stores.mjs';
-import { createEngine, periodList } from '../chi/engine.js';
-import { monday5 } from '../chi/dates.js';
+import { createEngine, periodList } from '../finance/engine.js';
+import { monday5 } from '../finance/dates.js';
 
 const mk = async () => { const store = await mkChiStore(); return { store, eng: createEngine(store, { today: () => '2026-12-15' }) }; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

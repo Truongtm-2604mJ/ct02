@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as psync from '../plan/sync.js';
-import * as csync from '../chi/sync.js';
-import { createEngine } from '../chi/engine.js';
+import * as csync from '../finance/sync.js';
+import { createEngine } from '../finance/engine.js';
 import { makeGoogle } from './helpers/fake-google.mjs';
 import { mkPlanStore, mkChiStore, seedPlan, T } from './helpers/stores.mjs';
 
@@ -87,7 +87,7 @@ test('importAll xóa bản an toàn và mốc; importAll với opts.base đặt 
 
 test('Chi tiêu: hoàn tác lần nhận rồi đồng bộ, dòng Nhật ký vẫn còn trên Sheet', async () => {
   const TODAY = '2026-12-15', J = 'Nhật ký';
-  const G = makeGoogle({ script: 'Chi' }), store = await mkChiStore(), eng = createEngine(store, { today: () => TODAY });
+  const G = makeGoogle({ script: 'Finance' }), store = await mkChiStore(), eng = createEngine(store, { today: () => TODAY });
   await eng.call('add', { date: '2026-12-01', cat: 'Lương', amount: 10000 });
   const go = () => csync.syncNow(store, G.conn, TODAY, G.fetchFn, () => Promise.resolve());
   await go();

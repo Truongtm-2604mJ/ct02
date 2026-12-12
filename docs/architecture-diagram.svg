@@ -40,7 +40,7 @@
 <text x="56" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">plan/store.js, score.js</text>
 <rect x="240" y="268" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
 <text x="256" y="292" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Engine + kho Chi tiêu</text>
-<text x="256" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">chi/engine.js, store.js</text>
+<text x="256" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">finance/engine.js, store.js</text>
 <rect x="40" y="348" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
 <text x="56" y="372" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">IndexedDB</text>
 <text x="56" y="388" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">quanly-ke-hoach</text>
@@ -54,7 +54,7 @@
 <text x="532" y="292" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Sheet Kế hoạch 12 tuần</text>
 <text x="532" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">11 trang sửa, 4 trang xem</text>
 <rect x="516" y="348" width="204" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
-<text x="532" y="372" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Chi.gs</text>
+<text x="532" y="372" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Finance.gs</text>
 <text x="532" y="388" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">Apps Script, khóa APP_KEY</text>
 <rect x="516" y="428" width="204" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
 <text x="532" y="452" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Sheet Chi tiêu (mới)</text>

@@ -16,7 +16,7 @@ Nguyên tắc kiến trúc:
 
 Người dùng chủ yếu dùng APK trên Android; máy tính chạy Windows.
 
-Phiên bản hiện tại: `APP_VERSION = '1.0'`, `APP_BUILD = 40` (`plan/schema.js`); service worker `VERSION = 'quanly-v41'` (`sw.js`).
+Phiên bản hiện tại: `APP_VERSION = '1.0'`, `APP_BUILD = 41` (`plan/schema.js`); service worker `VERSION = 'quanly-v42'` (`sw.js`).
 
 ## 3. Bản đồ mã nguồn
 
@@ -33,13 +33,13 @@ Phiên bản hiện tại: `APP_VERSION = '1.0'`, `APP_BUILD = 40` (`plan/schema
 | `plan/ui/*.js` | Màn hình: `today`, `week`, `cycle`, `life`, `diary`, `detail`, `forms`, `blocks`, `timeline`, `propose`, `quickdel`, `settings`, `components`, `dom` |
 | `plan/i18n.js`, `plan/lang-en.js` | Dịch tiếng Anh theo câu tiếng Việt |
 | `plan/main.js`, `plan/router.js` | Điểm vào Kế hoạch; địa chỉ `#/…` |
-| `chi/schema.js` | Mục chi, tài khoản, 5 lọ, bảng mục → lọ |
-| `chi/db.js`, `chi/store.js` | IndexedDB `quanly-chi-tieu` (v1) và kho dữ liệu Chi tiêu (cùng API đồng bộ với kho Kế hoạch) |
-| `chi/dates.js` | Thứ Hai gần ngày 5 (`monday5`), kỳ, tháng |
-| `chi/engine.js` | "Máy chủ trong máy": làm đúng các lệnh của script Chi tiêu cũ (`add`, `transfer`, `void`, `history`, `balances`, `accounts`, `accountSet`, `overview`, `detail`, `trend`, `allocate`, `suggest`, `create`, `funds`, `fundCreate`, `fundAdd`, `fundRows`, `fundVoid`), trả cùng dạng kết quả |
-| `chi/mirror.js`, `chi/sync.js` | Các trang Sheet Chi tiêu + dựng trang Kỳ (`buildKy`); cấu hình đồng bộ |
-| `chi/main.js` | `window.ChiLocal`: bật/tắt chế độ mới, đồng bộ, kiểm tra mã kết nối (phiên bản script phải kết thúc bằng `-chi`) |
-| `tools/Plan.gs.txt`, `tools/Chi.gs.txt` | Mã Apps Script đang chạy, để dán vào dự án script của từng Sheet |
+| `finance/schema.js` | Mục chi, tài khoản, 5 lọ, bảng mục → lọ |
+| `finance/db.js`, `finance/store.js` | IndexedDB `quanly-chi-tieu` (v1) và kho dữ liệu Chi tiêu (cùng API đồng bộ với kho Kế hoạch) |
+| `finance/dates.js` | Thứ Hai gần ngày 5 (`monday5`), kỳ, tháng |
+| `finance/engine.js` | "Máy chủ trong máy": làm đúng các lệnh của script Chi tiêu cũ (`add`, `transfer`, `void`, `history`, `balances`, `accounts`, `accountSet`, `overview`, `detail`, `trend`, `allocate`, `suggest`, `create`, `funds`, `fundCreate`, `fundAdd`, `fundRows`, `fundVoid`), trả cùng dạng kết quả |
+| `finance/mirror.js`, `finance/sync.js` | Các trang Sheet Chi tiêu + dựng trang Kỳ (`buildKy`); cấu hình đồng bộ |
+| `finance/main.js` | `window.ChiLocal`: bật/tắt chế độ mới, đồng bộ, kiểm tra mã kết nối (phiên bản script phải kết thúc bằng `-chi`) |
+| `tools/Plan.gs.txt`, `tools/Finance.gs.txt` | Mã Apps Script đang chạy, để dán vào dự án script của từng Sheet |
 | `android-tools/` | `capacitor.config.json` (appId `com.truongtm.quanly`), `prepare.py`, `package.json`, keystore, `build-trigger.txt` |
 | `.github/workflows/android.yml` | Dựng + ký APK, đăng lên Releases thẻ `v1.0` (file `Quan-ly-v1.0.apk`) |
 
@@ -75,7 +75,7 @@ API của script (`doPost`, JSON, có khóa; nhận gói nén `{key, gz}`): `pin
 | --- | --- | --- |
 | Sheet Kế hoạch 12 tuần | ID (xem CLAUDE.local.md) | Script gắn với Sheet (Tiện ích → Apps Script), bản `2026-12-08-nhe`. 11 trang sửa được, 4 trang xem |
 | Sheet Chi tiêu (mới) | ID (xem CLAUDE.local.md) | Trang sửa: Nhật ký, Chia lọ, Tài khoản, Quỹ, Giao dịch quỹ. Trang Kỳ do app ghi (dòng 5+, cột A..AA, cột A định dạng chữ). Tổng quan, Chi tiết tháng, Phụ (danh sách) là công thức |
-| Dự án Apps Script Chi tiêu | Script ID (xem CLAUDE.local.md); triển khai "Chi tiêu mới bản 1", **phiên bản 3** | Chạy bằng tài khoản chủ, ai có mã cũng gọi được. Mã = `tools/Chi.gs.txt`, `PLAN_VERSION = '2026-12-08-chi'` |
+| Dự án Apps Script Chi tiêu | Script ID (xem CLAUDE.local.md); triển khai "Chi tiêu mới bản 1", **phiên bản 3** | Chạy bằng tài khoản chủ, ai có mã cũng gọi được. Mã = `tools/Finance.gs.txt`, `PLAN_VERSION = '2026-12-08-chi'` |
 | Sheet ChiTieu 4 (cũ) | ID (xem CLAUDE.local.md) | Script cũ `Code.gs` + `Index.html` vẫn triển khai. Mã mới nhất không có trong repo; nếu cần thì `clasp clone` từ dự án gắn với Sheet này |
 | GitHub Pages | https://truongtm-2604mj.github.io/ct02/ | Tự cập nhật khi đẩy lên `main` |
 | APK | Releases thẻ `v1.0`, file `Quan-ly-v1.0.apk` | Dựng khi đẩy thẻ `v*` hoặc khi đổi `android-tools/build-trigger.txt` (hiện ghi số 4) |
@@ -87,7 +87,7 @@ API của script (`doPost`, JSON, có khóa; nhận gói nén `{key, gz}`): `pin
 ## 6. Bất biến và bẫy đã gặp (đọc trước khi sửa)
 
 1. **Mỗi lần đổi file app**: tăng `APP_BUILD`, đổi `VERSION` trong `sw.js`, thêm file mới vào `FILES` của `sw.js`. Thiếu bước này điện thoại vẫn chạy mã cũ.
-2. **Google Sheets tự đổi chữ thành ngày/số** khi ô không định dạng chữ (`@`). Ví dụ đã gặp: mã kỳ `2026-11` thành ngày, Tổng quan báo `#N/A`. `Chi.gs` ghi đúng kiểu: cột ngày là ngày thật, cột tiền là số, còn lại là `@`. Bộ giả lập Sheets trong test phải mô phỏng việc tự đổi này.
+2. **Google Sheets tự đổi chữ thành ngày/số** khi ô không định dạng chữ (`@`). Ví dụ đã gặp: mã kỳ `2026-11` thành ngày, Tổng quan báo `#N/A`. `Finance.gs` ghi đúng kiểu: cột ngày là ngày thật, cột tiền là số, còn lại là `@`. Bộ giả lập Sheets trong test phải mô phỏng việc tự đổi này.
 3. **`Sheet.clear()` không xóa data validation.** Khi đổi cột, danh sách chọn cũ nằm lệch cột (việc 1 ở mục 8).
 4. Cột mới trên Sheet là tùy chọn: Sheet cũ thiếu cột thì lấy giá trị trong máy. Thiếu cột cốt lõi thì bỏ qua cả trang, không ghi đè.
 5. Sheets tự điền "Xóa" khi gõ "x" vào cột Xóa: app phải nhận cả hai.

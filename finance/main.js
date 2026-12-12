@@ -54,7 +54,7 @@ const ChiLocal = {
     clearTimeout(timer);
     timer = setTimeout(() => { if (navigator.onLine === false) return; ChiLocal.syncNow(false).catch(() => {}); }, ms == null ? 4000 : ms);
   },
-  /** Kiểm tra mã: phải là script Chi tiêu mới (Chi.gs), không phải script Kế hoạch hay script chi tiêu cũ. */
+  /** Kiểm tra mã: phải là script Chi tiêu mới (Finance.gs), không phải script Kế hoạch hay script chi tiêu cũ. */
   async check(code) {
     const c = sync.parseConnection(code); if (!c) throw new Error('Mã không đúng. Mã có dạng https://script.google.com/.../exec#khóa');
     const r = await sync.ping(c);

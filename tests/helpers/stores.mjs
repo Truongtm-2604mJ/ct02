@@ -1,7 +1,7 @@
 import { createStore as createPlanStore } from '../../plan/store.js';
 import { memoryAdapter as planMemory } from '../../plan/db.js';
-import { createStore as createChiStore } from '../../chi/store.js';
-import { memoryAdapter as chiMemory } from '../../chi/db.js';
+import { createStore as createChiStore } from '../../finance/store.js';
+import { memoryAdapter as chiMemory } from '../../finance/db.js';
 import * as af from '../../plan/autofill.js';
 
 export const T = '2026-12-09';

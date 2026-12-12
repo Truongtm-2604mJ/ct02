@@ -1,4 +1,4 @@
-// Bộ giả lập Google Sheets + Apps Script để chạy tools/Plan.gs.txt hoặc tools/Chi.gs.txt trong vm.
+// Bộ giả lập Google Sheets + Apps Script để chạy tools/Plan.gs.txt hoặc tools/Finance.gs.txt trong vm.
 // Mô phỏng hai hành vi thật của Sheets mà app từng vấp: ô không định dạng chữ ('@') tự đổi chuỗi thành ngày/số,
 // và Sheet.clear() không xóa data validation.
 import vm from 'node:vm';
@@ -115,7 +115,7 @@ export function makeGoogle(opts = {}) {
     },
     console: quiet, Math, Date, JSON, Array, Object, String, Number,
   };
-  const file = new URL('../../tools/' + (opts.script === 'Chi' ? 'Chi' : 'Plan') + '.gs.txt', import.meta.url);
+  const file = new URL('../../tools/' + (opts.script === 'Finance' ? 'Finance' : 'Plan') + '.gs.txt', import.meta.url);
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(file, 'utf8') + '\nthis.__doPost = doPost; this.__key = getKey_; this.__onEdit = onEdit;', ctx);
   const key = ctx.__key(true), conn = { url: 'https://script.google.com/macros/s/ABC/exec', key };

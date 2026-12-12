@@ -6,7 +6,7 @@ Cập nhật 08/12/2026. Trạng thái mới nhất và danh sách việc cần 
 
 "Quản lý" là một app cá nhân gồm hai nhóm: **Kế hoạch 12 tuần** và **Chi tiêu**. App chạy hoàn toàn trên điện thoại, lưu dữ liệu trong máy nên dùng được khi mất mạng. Mỗi nhóm đồng bộ hai chiều với một Google Sheet riêng qua Apps Script. Không có máy chủ nào khác ngoài Google và GitHub.
 
-![Sơ đồ kiến trúc: điện thoại, Google, GitHub](so-do-kien-truc.png)
+![Sơ đồ kiến trúc: điện thoại, Google, GitHub](architecture-diagram.png)
 
 App gọi script bằng HTTPS (lệnh `pull`, `digest`, `snapshot`, `restore`), kèm khóa riêng của từng Sheet. Bản web và bản APK dùng chung mã nhưng mỗi nơi có cơ sở dữ liệu riêng; hai nơi chỉ gặp nhau qua Sheet.
 
@@ -34,14 +34,14 @@ Toàn bộ app là HTML + JavaScript thuần (ES module), không có bước bui
 | `plan/router.js` | Địa chỉ `#/...` cho từng màn hình và chuỗi liên kết giữa các cấp |
 | `plan/main.js` | Điểm vào Kế hoạch: mở kho, vẽ tab, tự đồng bộ nền, nhắc việc |
 | `plan/ui/*.js` | Các màn hình: `today` (Hôm nay), `week` (Tuần), `cycle` (12 tuần), `life` (Cuộc sống), `diary` (Nhật ký), `detail`, `forms`, `blocks`, `timeline`, `propose`, `quickdel`, `settings` |
-| `chi/` | Nhóm Chi tiêu bản lưu trong máy (ES module) |
-| `chi/schema.js` | Mục chi, tài khoản, 5 lọ, bảng mục → lọ |
-| `chi/db.js`, `chi/store.js` | IndexedDB `quanly-chi-tieu` (bản 1) và kho dữ liệu Chi tiêu |
-| `chi/dates.js` | Tính ngày: Thứ Hai gần ngày 5, kỳ, tháng |
-| `chi/engine.js` | "Máy chủ trong máy": làm đúng các lệnh mà script cũ từng làm (`add`, `balances`, `overview`…) |
-| `chi/mirror.js`, `chi/sync.js` | Bảng Sheet của Chi tiêu và cấu hình đồng bộ (dùng lại `makeSyncNow`) |
-| `chi/main.js` | `window.ChiLocal`: bật/tắt chế độ mới, đồng bộ, kiểm tra mã kết nối |
-| `tools/Plan.gs.txt`, `tools/Chi.gs.txt` | Bản sao mã Apps Script để dán vào Google Sheet |
+| `finance/` | Nhóm Chi tiêu bản lưu trong máy (ES module) |
+| `finance/schema.js` | Mục chi, tài khoản, 5 lọ, bảng mục → lọ |
+| `finance/db.js`, `finance/store.js` | IndexedDB `quanly-chi-tieu` (bản 1) và kho dữ liệu Chi tiêu |
+| `finance/dates.js` | Tính ngày: Thứ Hai gần ngày 5, kỳ, tháng |
+| `finance/engine.js` | "Máy chủ trong máy": làm đúng các lệnh mà script cũ từng làm (`add`, `balances`, `overview`…) |
+| `finance/mirror.js`, `finance/sync.js` | Bảng Sheet của Chi tiêu và cấu hình đồng bộ (dùng lại `makeSyncNow`) |
+| `finance/main.js` | `window.ChiLocal`: bật/tắt chế độ mới, đồng bộ, kiểm tra mã kết nối |
+| `tools/Plan.gs.txt`, `tools/Finance.gs.txt` | Bản sao mã Apps Script để dán vào Google Sheet |
 | `android-tools/` | Cấu hình Capacitor, script chuẩn bị, khóa ký APK, file kích hoạt dựng APK |
 | `.github/workflows/android.yml` | GitHub Actions dựng và ký APK, đăng lên Releases |
 
@@ -91,7 +91,7 @@ Từ 07/12/2026, Chi tiêu có cơ sở dữ liệu riêng trong máy: IndexedDB
 | `fundRows` (giao dịch quỹ) | `…` | `fundId`, `date`, `note`, `amount` (có dấu), at |
 | `meta` | tên cố định | `sync`, `base`, `pullcache`, `safety` (giống Kế hoạch) |
 
-Danh mục cố định (`chi/schema.js`):
+Danh mục cố định (`finance/schema.js`):
 
 - 9 mục chi: Ăn sáng, Ăn trưa, Ăn tối, Nước, Cầu lông, Nhà, TD, GD, Linh tinh. Thêm `Lương` (thu) và `Chuyển khoản` (không tính vào chi).
 - 5 lọ: Lọ 1 Cần thiết, Lọ 2 Tự do, Lọ 3 Giáo dục, Lọ 4 DH (để dành, không có mục chi), Lọ 5 GT.
@@ -117,7 +117,7 @@ Mỗi nhóm có một Google Sheet riêng, kèm một Apps Script triển khai d
 | Sheet | Script | Phiên bản script | Trang sửa được (tab cam) | Trang chỉ xem |
 | --- | --- | --- | --- | --- |
 | Kế hoạch 12 tuần | `Plan.gs` | `2026-12-08-nhe` | Chu kỳ, Lĩnh vực, Cài đặt, Mục tiêu, Nhiệm vụ 12 tuần, Nhiệm vụ tuần, Việc ngày, Ghi chú ngày, Nhật ký, Review tuần, Khối thời gian | Cuộc sống, Tổng quan, Tiến độ mục tiêu, Tuần (app ghi đè mỗi lần đồng bộ) |
-| Chi tiêu (mới) | `Chi.gs` | `2026-12-08-chi` (triển khai bản 3) | Nhật ký, Chia lọ, Tài khoản, Quỹ, Giao dịch quỹ | Kỳ (app ghi giá trị từ dòng 5, cột A..AA); Tổng quan, Chi tiết tháng, Phụ (danh sách) là công thức |
+| Chi tiêu (mới) | `Finance.gs` | `2026-12-08-chi` (triển khai bản 3) | Nhật ký, Chia lọ, Tài khoản, Quỹ, Giao dịch quỹ | Kỳ (app ghi giá trị từ dòng 5, cột A..AA); Tổng quan, Chi tiết tháng, Phụ (danh sách) là công thức |
 | ChiTieu 4 (cũ) | `Code.gs` + `Index.html` | bản cũ | Ghi thẳng vào các trang tuần và Nhật ký | — |
 
 **Cấu trúc một trang sửa được.** Dòng 1 là tiêu đề. Cột đầu luôn là `Mã`; ba cột cuối là `Xóa`, `Sửa lúc`, `Ghi chú đồng bộ`. Dòng mới thêm tay thì để trống Mã, app sẽ điền. Điền `x` (hoặc Có, Xóa) vào cột Xóa để xóa. Hàm `onEdit` tự ghi giờ vào `Sửa lúc` khi sửa tay; app dựa vào đó để biết bản nào sửa sau cùng. Dòng app không nhận được giữ nguyên, ô Ghi chú đồng bộ nền đỏ ghi lý do.
@@ -132,9 +132,9 @@ Mỗi nhóm có một Google Sheet riêng, kèm một Apps Script triển khai d
 | Quỹ | Tên quỹ, Ghi chú |
 | Giao dịch quỹ | Quỹ (tên), Ngày, Ghi chú, Số tiền (+ vào, − ra), Ghi lúc |
 
-`Chi.gs` ghi đúng kiểu: cột ngày là ngày thật (`dd/mm/yyyy`), cột tiền là số (`#,##0`), cột khác là chữ thuần (`@`) để Google không tự đổi. Cột A của trang Kỳ (`2026-11`) bắt buộc định dạng chữ; nếu không Google tự đổi thành ngày và Tổng quan báo `#N/A` (lỗi đã gặp và đã sửa ngày 07/12/2026).
+`Finance.gs` ghi đúng kiểu: cột ngày là ngày thật (`dd/mm/yyyy`), cột tiền là số (`#,##0`), cột khác là chữ thuần (`@`) để Google không tự đổi. Cột A của trang Kỳ (`2026-11`) bắt buộc định dạng chữ; nếu không Google tự đổi thành ngày và Tổng quan báo `#N/A` (lỗi đã gặp và đã sửa ngày 07/12/2026).
 
-**Các lệnh API của script** (`doPost`, cùng cách cho Plan.gs và Chi.gs):
+**Các lệnh API của script** (`doPost`, cùng cách cho Plan.gs và Finance.gs):
 
 | Lệnh | Làm gì |
 | --- | --- |
@@ -151,7 +151,7 @@ An toàn và hiệu năng trong script:
 - `LockService` chặn hai lần ghi cùng lúc; app nhận `busy` thì đợi 7 giây rồi thử lại (tối đa 3 lần).
 - Bản sao lưu chia thành ô 40.000 ký tự trong sheet ẩn `_Sao lưu`; chỉ gửi lại khi đã đổi (so bằng hash) và mỗi ngày tối đa một lần khi tự đồng bộ.
 - Menu trong Sheet (Kế hoạch / Chi tiêu) có mục "Mã kết nối cho điện thoại" để lấy mã dạng `https://script.google.com/macros/s/…/exec#<khóa>`.
-- `Chi.gs` tự đặt múi giờ cho Sheet nếu Sheet chưa có (`tz_()`, mặc định Asia/Bangkok).
+- `Finance.gs` tự đặt múi giờ cho Sheet nếu Sheet chưa có (`tz_()`, mặc định Asia/Bangkok).
 
 Sheet và script hiện dùng:
 
@@ -161,7 +161,7 @@ Sheet và script hiện dùng:
 
 ## Đồng bộ hai chiều
 
-Điện thoại là bản gốc; Sheet là bản để xem và sửa. Mỗi lần đồng bộ, app tải Sheet về, gộp với dữ liệu trong máy, rồi ghi lại kết quả lên Sheet. Cả hai nhóm dùng chung một hàm `makeSyncNow(cfg)` (`plan/sync.js`) và một hàm gộp `merge(store, pulled, base, now, defs)` (`plan/mirror.js`); Chi tiêu chỉ truyền cấu hình riêng (`chi/sync.js`).
+Điện thoại là bản gốc; Sheet là bản để xem và sửa. Mỗi lần đồng bộ, app tải Sheet về, gộp với dữ liệu trong máy, rồi ghi lại kết quả lên Sheet. Cả hai nhóm dùng chung một hàm `makeSyncNow(cfg)` (`plan/sync.js`) và một hàm gộp `merge(store, pulled, base, now, defs)` (`plan/mirror.js`); Chi tiêu chỉ truyền cấu hình riêng (`finance/sync.js`).
 
 **Khi nào chạy:**
 
@@ -201,7 +201,7 @@ Tự đồng bộ của Kế hoạch tắt được trong Cài đặt (`ql.auto`
 
 ## Cách tính Chi tiêu
 
-Mọi con số Chi tiêu trong app do `chi/engine.js` tính từ dữ liệu trong máy. Trang Kỳ trên Sheet là bản ghi lại kết quả đó; Tổng quan và Chi tiết tháng tính lại bằng công thức từ Nhật ký và Kỳ. Ngày 08/12/2026 đã đối chiếu: công thức Sheet khớp app ở cả 15 kỳ (4.420 phép so, 0 lệch), và Google tính ra giống LibreOffice.
+Mọi con số Chi tiêu trong app do `finance/engine.js` tính từ dữ liệu trong máy. Trang Kỳ trên Sheet là bản ghi lại kết quả đó; Tổng quan và Chi tiết tháng tính lại bằng công thức từ Nhật ký và Kỳ. Ngày 08/12/2026 đã đối chiếu: công thức Sheet khớp app ở cả 15 kỳ (4.420 phép so, 0 lệch), và Google tính ra giống LibreOffice.
 
 **Kỳ.** Mỗi tháng là một kỳ, mã `YYYY-MM`. Kỳ bắt đầu vào Thứ Hai gần ngày 5 nhất (`monday5`) và kéo dài tới ngày trước kỳ sau (thường 4 hoặc 5 tuần). App tự tạo các kỳ còn thiếu tới hôm nay (`ensurePeriods`), đánh dấu `auto`.
 
@@ -269,7 +269,7 @@ Bộ kiểm thử nằm trong thư mục làm việc `test/`, **chưa được �
 | --- | --- | --- | --- |
 | Logic Kế hoạch | `ql_store`, `ql_logic`, `ql_dot5`, `ql_dot6`, `ql_dot8`, `ql_dot10`, `ql_dot11`, `ql_blocks`, `ql_diary`, `ql_style`, `ql_rem` (`*.test.mjs`) | `node <file>` | Quy tắc kho dữ liệu, điểm, ưu tiên, khối thời gian, nhật ký, nhắc việc |
 | Đồng bộ Kế hoạch | `ql_twoway`, `ql_lite`, `ql_blocks_sync`, `ql_dot8`… | `node <file>` | Gộp hai chiều với một bản giả lập Apps Script chạy `Plan.gs` trong `vm` |
-| Chi tiêu | `ql_chi_engine.test.mjs` (35), `ql_chi_sync.test.mjs` (25) | `node <file>` | Các lệnh của engine; đồng bộ với `Chi.gs` giả lập |
+| Chi tiêu | `ql_chi_engine.test.mjs` (35), `ql_chi_sync.test.mjs` (25) | `node <file>` | Các lệnh của engine; đồng bộ với `Finance.gs` giả lập |
 | Bộ giả lập | `chi_harness.mjs`, `chi_gs_server.mjs` | — | Giả lập Google Sheets/Apps Script. Từ 07/12/2026 bộ giả lập tự đổi chữ thành ngày/số như Sheets thật khi ô không định dạng chữ |
 | Giao diện | `ql_ui.py`, `ql_dot1_ui.py` … `ql_dot9_ui.py`, `ql_diary_ui.py`, `ql_i18n_ui.py` (24), `ql_chi_ui.py` (21) | `python3 <file>` | Mở app thật bằng Chromium cỡ điện thoại 390×800, bấm thử các luồng chính; Google được thay bằng bộ giả lập |
 | Công thức Sheet Chi tiêu | `fcheck/dump_ledger.mjs`, `fcheck/make_wb.py`, `fcheck/uno_check.py`, `fcheck/lo_dump.py` | Node + Python + LibreOffice | Dựng file từ dữ liệu app, chọn từng kỳ, so mọi ô với sổ cái của app |
@@ -290,12 +290,12 @@ App không có máy chủ riêng và không có đăng nhập. Dữ liệu nằm
 
 ## Việc cần sửa và cập nhật
 
-Danh sách này viết để giao thẳng cho một công cụ lập trình khác. Mỗi việc ghi rõ vấn đề, file cần sửa, cách sửa và cách kiểm tra. Quy ước chung: sửa xong thì tăng `APP_BUILD` (`plan/schema.js`), đổi `VERSION` trong `sw.js`, chạy các bộ kiểm thử liên quan; sửa `Plan.gs`/`Chi.gs` thì chép sang `tools/*.gs.txt`, dán vào Apps Script và triển khai **phiên bản mới của cùng một lần triển khai** (giữ nguyên URL).
+Danh sách này viết để giao thẳng cho một công cụ lập trình khác. Mỗi việc ghi rõ vấn đề, file cần sửa, cách sửa và cách kiểm tra. Quy ước chung: sửa xong thì tăng `APP_BUILD` (`plan/schema.js`), đổi `VERSION` trong `sw.js`, chạy các bộ kiểm thử liên quan; sửa `Plan.gs`/`Finance.gs` thì chép sang `tools/*.gs.txt`, dán vào Apps Script và triển khai **phiên bản mới của cùng một lần triển khai** (giữ nguyên URL).
 
 ### Ưu tiên cao
 
 - [ ] **1. Script không xóa quy tắc chọn (data validation) cũ khi dựng lại trang.**
-  - Vấn đề: `resetSheet_()` trong `Plan.gs` và `Chi.gs` gọi `sh.clear()`, lệnh này không xóa data validation. Khi thêm cột (ví dụ cột Ưu tiên ở bản 35), danh sách chọn cũ nằm lệch cột. Ngày 08/12/2026 gặp: ô Kết thúc (Nhiệm vụ 12 tuần) chỉ nhận Có/Không; ô Ưu tiên và Kết thúc (Việc ngày) chỉ nhận Công ty/Cá nhân và 0/25/50/75/100. Đã sửa tay trên Sheet, chưa sửa script.
+  - Vấn đề: `resetSheet_()` trong `Plan.gs` và `Finance.gs` gọi `sh.clear()`, lệnh này không xóa data validation. Khi thêm cột (ví dụ cột Ưu tiên ở bản 35), danh sách chọn cũ nằm lệch cột. Ngày 08/12/2026 gặp: ô Kết thúc (Nhiệm vụ 12 tuần) chỉ nhận Có/Không; ô Ưu tiên và Kết thúc (Việc ngày) chỉ nhận Công ty/Cá nhân và 0/25/50/75/100. Đã sửa tay trên Sheet, chưa sửa script.
   - Sửa: trong `resetSheet_()` thêm `sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations();`. Tăng hằng `STYLE_V` để lần đồng bộ sau dựng lại định dạng mọi trang sửa được.
   - Kiểm tra: thêm vào bộ giả lập (`chi_harness.mjs` và bộ giả lập Plan) việc ghi nhớ validation theo cột; test: dựng trang với tiêu đề cũ, rồi tiêu đề có thêm cột, kiểm tra validation chỉ còn ở đúng cột có trong `LISTS`.
 - [ ] **2. App chỉ báo số dòng bị từ chối, không báo lý do.**
@@ -316,12 +316,12 @@ Danh sách này viết để giao thẳng cho một công cụ lập trình khá
   - Vấn đề: bước 1 của `merge` (`plan/mirror.js`) bỏ qua dòng có Xóa nếu mã không có trong máy, bước 2 lại coi là dòng mới và kiểm tra hợp lệ, nên dòng sai bị từ chối hoài.
   - Sửa: trong bước 1, dòng có Xóa mà máy không có thì đặt `row.handled = 'deleted'` để dòng rơi khỏi Sheet.
   - Kiểm tra: test trong `ql_twoway.test.mjs`: dòng sai + Xóa → sau đồng bộ không còn trên Sheet, `rejected` rỗng.
-  - Đã sửa: bước 1 của `merge` đặt `row.handled = 'deleted'` cho dòng có Xóa mà máy không có. Test ở `tests/plan-sync.test.mjs` và `tests/chi-sync.test.mjs`.
+  - Đã sửa: bước 1 của `merge` đặt `row.handled = 'deleted'` cho dòng có Xóa mà máy không có. Test ở `tests/plan-sync.test.mjs` và `tests/finance-sync.test.mjs`.
 
 ### Ưu tiên vừa
 
 - [ ] **4. Chưa nhập được số dư đầu kỳ của lọ trong app.**
-  - Vấn đề: chỉ sửa được ô "Sd đầu Lọ 1–5" trên trang Chia lọ. Thêm nữa, `create()` trong `chi/engine.js` ghi đè số dư đầu Lọ 1, 2, 3, 5 khi tạo lại kỳ đang `auto` (ô "mang số dư" đang tick thì đặt về trống = nối từ kỳ trước).
+  - Vấn đề: chỉ sửa được ô "Sd đầu Lọ 1–5" trên trang Chia lọ. Thêm nữa, `create()` trong `finance/engine.js` ghi đè số dư đầu Lọ 1, 2, 3, 5 khi tạo lại kỳ đang `auto` (ô "mang số dư" đang tick thì đặt về trống = nối từ kỳ trước).
   - Sửa: thêm ô nhập số dư đầu từng lọ ở tab Tháng (`index.html`); trong `create()` giữ số đã nhập tay nếu ô mang số dư đang tick.
   - Kiểm tra: thêm test vào `ql_chi_engine.test.mjs`: đặt số dư đầu, gọi `create`, số dư đầu không đổi.
 - [ ] **5. "Chi trung bình mỗi kỳ (3 kỳ gần nhất)" tính cả kỳ đang dở.**
@@ -337,7 +337,7 @@ Danh sách này viết để giao thẳng cho một công cụ lập trình khá
   - Kiểm tra: workflow vẫn dựng và ký được; APK mới cài đè được lên bản 39 (cùng khóa).
 - [ ] **8. Tách giao diện Chi tiêu khỏi `index.html`.**
   - Vấn đề: `index.html` chứa cả giao diện, lõi gửi cũ và phần chuyển chế độ, khó sửa an toàn.
-  - Sửa: chuyển sang `chi/ui/*.js` giống cách làm của `plan/ui`. Khi Chi tiêu mới đã ổn, bỏ chế độ cũ (`makeCore`, hàng chờ `ct.queue`, nút "Quay lại cách cũ") và gỡ triển khai `Code.gs`.
+  - Sửa: chuyển sang `finance/ui/*.js` giống cách làm của `plan/ui`. Khi Chi tiêu mới đã ổn, bỏ chế độ cũ (`makeCore`, hàng chờ `ct.queue`, nút "Quay lại cách cũ") và gỡ triển khai `Code.gs`.
   - Kiểm tra: `ql_chi_ui.py`, `ql_i18n_ui.py` vẫn đạt.
 
 ### Ưu tiên thấp
