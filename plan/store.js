@@ -369,14 +369,15 @@ export function createStore(adapter, opts = {}) {
     tables.meta = ['settings', 'life'].map((k) => T.meta.get(k)).filter(Boolean).map(clone);
     return { format: FORMAT, exportedAt: nowIso(), tables };
   };
-  S.importAll = async function (obj) {
+  S.importAll = async function (obj, opts) {
     if (!obj || obj.format !== FORMAT || !obj.tables) fail('bad_backup', 'File không phải bản sao lưu của app Quản lý.');
     for (const s of STORES) if (obj.tables[s] != null && !Array.isArray(obj.tables[s])) fail('bad_backup', 'File sao lưu bị hỏng ở bảng ' + s + '.');
     await pending;
-    const keep = ['base', 'safety'].map((k) => T.meta.get(k)).filter(Boolean);   // mốc đồng bộ và bản an toàn không mất khi nhập/hoàn tác
+    // Nhập/hoàn tác/khôi phục bỏ bản an toàn và mốc cũ (mốc cũ làm lần đồng bộ sau tưởng máy đã xóa dòng và xóa luôn trên Sheet).
+    // Không có mốc = lần đầu của máy, Sheet thắng. opts.base: đặt lại đúng mốc đi kèm dữ liệu được đưa về.
     await adapter.clear();
     STORES.forEach((s) => T[s].clear());
-    for (const r of keep) { T.meta.set(r.id, r); await adapter.put('meta', r); }
+    if (opts && opts.base && typeof opts.base === 'object') { const b = Object.assign({}, opts.base, { id: 'base' }); T.meta.set('base', b); await adapter.put('meta', b); }
     for (const s of STORES) for (const r of obj.tables[s] || []) { if (!r || !r.id) continue; T[s].set(r.id, clone(r)); await adapter.put(s, r); }
     if (!T.meta.has('settings')) T.meta.set('settings', clone(DEFAULT_SETTINGS));
     if (!T.meta.has('life')) T.meta.set('life', clone(DEFAULT_LIFE));
@@ -394,7 +395,7 @@ export function createStore(adapter, opts = {}) {
   S.setPullCache = function (digest, tables) { const rec = { id: 'pullcache', digest, tables }; T.meta.set('pullcache', rec); persist('meta', rec); };
   S.clearPullCache = function () { if (T.meta.has('pullcache')) { T.meta.delete('pullcache'); unpersist('meta', 'pullcache'); } };
   S.getSafety = function () { const b = T.meta.get('safety'); return b ? clone(b) : null; };
-  S.setSafety = function (data) { const rec = { id: 'safety', at: nowIso(), data }; T.meta.set('safety', rec); persist('meta', rec); };
+  S.setSafety = function (data, base) { const rec = { id: 'safety', at: nowIso(), data, base: base || null }; T.meta.set('safety', rec); persist('meta', rec); };
   S.setSyncField = function (patch) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: false }, patch || {}); T.meta.set('sync', s); persist('meta', s); emit('sync'); return clone(s); };
   S.clamp = clamp; S.weekStartOf = (cycle, w) => weekStart(cycle.start, w);
   return S;

@@ -247,7 +247,7 @@ test('Sheet bị sửa giữa lúc đồng bộ: không ghi đè, lần sau nh�
   assert.equal(store.goal(g1.id).why, 'sửa giữa chừng');
 });
 
-test('hoàn tác lần nhận: máy về như cũ, đồng bộ lại đẩy bản cũ lên Sheet', async () => {
+test('hoàn tác lần nhận: máy về như cũ; Sheet không bị ghi đè, lần đồng bộ sau nhận lại', async () => {
   const { G, store, g1 } = await setup();
   await run(store, G);
   const before = store.goal(g1.id).why;
@@ -256,7 +256,7 @@ test('hoàn tác lần nhận: máy về như cũ, đồng bộ lại đẩy b�
   await sync.undoLastSync(store);
   assert.equal(store.goal(g1.id).why, before);
   await run(store, G);
-  assert.equal(G.get('Mục tiêu', goalRow(G, g1), 'Vì sao'), before); assert.equal(store.goal(g1.id).why, before);
+  assert.equal(G.get('Mục tiêu', goalRow(G, g1), 'Vì sao'), 'sửa nhầm'); assert.equal(store.goal(g1.id).why, 'sửa nhầm');
 });
 
 test('máy mới trống kéo đủ dữ liệu từ Sheet, giữ nguyên mã', async () => {

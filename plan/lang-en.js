@@ -137,7 +137,7 @@ export const FRAG = [
   [/^Chưa có nhiệm vụ tuần cho nhóm (.*)\. Tạo ở tab Tuần\./, 'No weekly tasks for the $1 group yet. Create them in the Week tab.'],
   [/^Không còn nhiệm vụ 12 tuần nào cần thêm cho tuần (\d+)\./, 'No more 12 week tasks need adding for week $1.'],
   [/^Không có gì để gợi ý cho tuần (\d+)\. Mọi ngày đã chọn đều đã có việc\./, 'Nothing to suggest for week $1. Every selected day already has items.'],
-  [/^Xem thêm \((\d+) bài nữa\)/, 'Show more ($1 more entries)'], [/^Hoàn tác lần nhận từ Sheet gần nhất \((.*)\)/, 'Undo the latest receive from Sheet ($1)'],
+  [/^Xem thêm \((\d+) bài nữa\)/, 'Show more ($1 more entries)'], [/^↶ Hoàn tác lần nhận từ Sheet$/, 'Undo last receive from Sheet'], [/^Đưa dữ liệu trong máy về trạng thái trước lần nhận từ Sheet lúc (.*)\? Các dòng trên Sheet không bị xóa: nếu chúng vẫn còn trên Sheet, lần đồng bộ sau sẽ nhận lại\. Muốn bỏ hẳn thì sửa hoặc đánh Xóa trên Sheet\.$/, 'Return the data on this device to its state before the receive from Sheet at $1? Rows on the Sheet are not deleted: if they are still on the Sheet, the next sync will receive them again. To remove them for good, edit or mark Delete on the Sheet.'],
   [/\(thiếu (\d+) ngày\)/g, '(missing $1 days)'], [/^… và (\d+) mục tiêu khác/, '… and $1 more goals'],
   [/^Đã thêm (\d+) khối/, 'Added $1 blocks'],
   [/(\d+) ngày\/tuần/g, '$1 days/week'], [/ngày\/tuần/g, 'days/week'], [/làm (\d+) ngày trong tuần/g, 'works $1 days a week'], [/ngày trong tuần/g, 'days a week'],

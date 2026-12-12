@@ -1,9 +1,9 @@
 // Đồng bộ Chi tiêu với Google Sheet "Chi tiêu" (script Chi.gs). Dùng chung cơ chế đồng bộ của Kế hoạch.
-import { makeSyncNow, call, parseConnection } from '../plan/sync.js';
+import { makeSyncNow, call, parseConnection, undoLastSync } from '../plan/sync.js';
 import { merge, EDIT_SHEETS, buildKy } from './mirror.js';
 import { ensurePeriods } from './engine.js';
 
-export { parseConnection };
+export { parseConnection, undoLastSync };
 const LAYOUT = 'c1';
 const run = makeSyncNow({
   merge, names: EDIT_SHEETS, layout: LAYOUT, lite: '2026-12-08', slim: '2026-12-07',
@@ -19,4 +19,3 @@ export async function restore(store, conn, fetchFn) {
   const j = await call(conn, { action: 'restore' }, fetchFn); if (!j.backup) throw new Error('Sheet chưa có bản sao lưu.');
   return store.importAll(JSON.parse(j.backup));
 }
-export async function undoLastSync(store) { const sf = store.getSafety(); if (!sf) throw new Error('Chưa có gì để hoàn tác.'); await store.importAll(JSON.parse(sf.data)); return sf.at; }

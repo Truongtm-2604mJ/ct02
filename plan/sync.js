@@ -162,7 +162,7 @@ export function makeSyncNow(cfg) {
   const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let busy = 0;
   try {
-    const safety = JSON.stringify(store.exportAll());
+    const safety = JSON.stringify(store.exportAll()), base0 = store.getBase();
     const st0 = store.syncState(), startDirty = !!st0.dirty;
     let changed = 0, report = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -210,7 +210,7 @@ export function makeSyncNow(cfg) {
         if (e.code === 'busy' && busy < 3) { busy++; await sleep(7000); attempt--; continue; }   // Sheet đang bận với lần đồng bộ trước: đợi rồi thử lại
         throw e;
       }
-      if (changed > 0) store.setSafety(safety);
+      if (changed > 0) store.setSafety(safety, base0);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
       // ghi nhớ bảng vừa gửi và mã kiểm tra mới của Sheet cho lần sau (script mới); script cũ thì bỏ
@@ -228,7 +228,7 @@ export { call };
 /** Hoàn tác thay đổi mà lần đồng bộ gần nhất đã nhận về máy. */
 export async function undoLastSync(store) {
   const sf = store.getSafety(); if (!sf) throw new Error('Chưa có gì để hoàn tác.');
-  await store.importAll(JSON.parse(sf.data)); return sf.at;
+  await store.importAll(JSON.parse(sf.data), { base: sf.base ?? null }); return sf.at;
 }
 export async function fetchBackup(conn, fetchFn) { const j = await call(conn, { action: 'restore' }, fetchFn); if (!j.backup) throw new Error('Sheet chưa có bản sao lưu.'); return j; }
 export async function restore(store, conn, fetchFn) { const j = await fetchBackup(conn, fetchFn); return store.importAll(JSON.parse(j.backup)); }

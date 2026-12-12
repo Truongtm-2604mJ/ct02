@@ -164,13 +164,13 @@ export function createStore(adapter, opts = {}) {
       const tables = {}; STORES.filter((s) => s !== 'meta').forEach((s) => { tables[s] = all(s).map(clone); });
       return { format: FORMAT, exportedAt: nowIso(), tables };
     },
-    async importAll(obj) {
+    async importAll(obj, opts) {
       if (!obj || obj.format !== FORMAT || !obj.tables) fail('bad_backup', 'File không phải bản sao lưu Chi tiêu của app Quản lý.');
       for (const s of STORES) if (obj.tables[s] != null && !Array.isArray(obj.tables[s])) fail('bad_backup', 'File sao lưu bị hỏng ở bảng ' + s + '.');
       await pending;
-      const keep = ['base', 'safety'].map((k) => T.meta.get(k)).filter(Boolean);
+      // Bỏ bản an toàn và mốc cũ (không có mốc = lần đầu của máy, Sheet thắng); opts.base đặt lại đúng mốc đi kèm dữ liệu.
       await adapter.clear(); STORES.forEach((s) => T[s].clear());
-      for (const r of keep) { T.meta.set(r.id, r); await adapter.put('meta', r); }
+      if (opts && opts.base && typeof opts.base === 'object') { const b = Object.assign({}, opts.base, { id: 'base' }); T.meta.set('base', b); await adapter.put('meta', b); }
       for (const s of STORES) if (s !== 'meta') for (const r of obj.tables[s] || []) { if (!r || !r.id) continue; T[s].set(r.id, clone(r)); await adapter.put(s, r); }
       const sy = { id: 'sync', dirty: true, dirtyAt: nowIso() }; T.meta.set('sync', sy); await adapter.put('meta', sy);
       emit('import'); return S.counts();
@@ -184,7 +184,7 @@ export function createStore(adapter, opts = {}) {
     setPullCache(digest, tables) { const rec = { id: 'pullcache', digest, tables }; T.meta.set('pullcache', rec); persist('meta', rec); },
     clearPullCache() { if (T.meta.has('pullcache')) { T.meta.delete('pullcache'); unpersist('meta', 'pullcache'); } },
     getSafety() { const b = T.meta.get('safety'); return b ? clone(b) : null; },
-    setSafety(data) { const rec = { id: 'safety', at: nowIso(), data }; T.meta.set('safety', rec); persist('meta', rec); },
+    setSafety(data, base) { const rec = { id: 'safety', at: nowIso(), data, base: base || null }; T.meta.set('safety', rec); persist('meta', rec); },
     setSyncField(patch) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: false }, patch || {}); T.meta.set('sync', s); persist('meta', s); emit('sync'); return clone(s); }
   };
   S.INCOME = INCOME; S.TRANSFER = TRANSFER;
