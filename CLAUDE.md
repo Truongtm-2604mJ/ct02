@@ -16,7 +16,7 @@ Nguyên tắc kiến trúc:
 
 Người dùng chủ yếu dùng APK trên Android; máy tính chạy Windows.
 
-Phiên bản hiện tại: `APP_VERSION = '1.0'`, `APP_BUILD = 39` (`plan/schema.js`); service worker `VERSION = 'quanly-v40'` (`sw.js`).
+Phiên bản hiện tại: `APP_VERSION = '1.0'`, `APP_BUILD = 40` (`plan/schema.js`); service worker `VERSION = 'quanly-v41'` (`sw.js`).
 
 ## 3. Bản đồ mã nguồn
 
@@ -91,7 +91,7 @@ API của script (`doPost`, JSON, có khóa; nhận gói nén `{key, gz}`): `pin
 3. **`Sheet.clear()` không xóa data validation.** Khi đổi cột, danh sách chọn cũ nằm lệch cột (việc 1 ở mục 8).
 4. Cột mới trên Sheet là tùy chọn: Sheet cũ thiếu cột thì lấy giá trị trong máy. Thiếu cột cốt lõi thì bỏ qua cả trang, không ghi đè.
 5. Sheets tự điền "Xóa" khi gõ "x" vào cột Xóa: app phải nhận cả hai.
-6. **Nút ↶ "Hoàn tác lần nhận từ Sheet" + đồng bộ = xóa dòng trên Sheet** (việc 3b). Đây là nguyên nhân mất dữ liệu Kế hoạch ngày 07–08/12.
+6. **Hoàn tác / khôi phục / nhập file không được để mốc cũ sống sót** (việc 3b, đã sửa; từng làm mất dữ liệu Kế hoạch ngày 07–08/12 vì mốc cũ khiến dòng vừa nhận bị coi là "máy đã xóa" và xóa khỏi Sheet). Bản an toàn lưu kèm mốc gộp; hoàn tác trả cả dữ liệu lẫn mốc; khôi phục và nhập file bỏ mốc và bản an toàn nên lần đồng bộ sau là "lần đầu" (Sheet thắng, không xóa gì). Lần đồng bộ đang chạy mà bị hoàn tác/nhập/khôi phục chen vào thì không ghi mốc nào (bộ đếm thế hệ `store.gen()`, báo cáo có `superseded`).
 7. Không gán lại `window.renderNet` trong `index.html`: hàm toàn cục, gán lại gây đệ quy vô hạn.
 8. `plan/lang-en.js`: dấu nháy đơn trong chuỗi làm hỏng cả file dịch; không thêm khóa dịch `'Nhật ký'` (hỏng tab Nhật ký).
 9. APK không đăng ký service worker; nhắc việc chỉ có trên APK; xuất file dùng Capacitor Filesystem + Share.

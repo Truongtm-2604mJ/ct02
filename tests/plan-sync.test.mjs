@@ -533,10 +533,10 @@ test('dòng có mã lạ, nội dung sai, đánh Xóa → rơi khỏi Sheet, kh�
 test('dòng mới không mã đánh Xóa rơi khỏi Sheet', async () => {
   const { G, store } = await setup();
   await run(store, G);
-  const n = G.rows('Mục tiêu').length;
-  G.addRow('Mục tiêu', { 'Mục tiêu': '', 'Xóa': 'Xóa' });
+  const n = G.rows('Việc ngày').length;
+  G.addRow('Việc ngày', { 'Mã': '', 'Ngày': '2026-12-09', 'Bắt đầu': '25:99', 'Xóa': 'x' });
+  assert.equal(G.rows('Việc ngày').length, n + 1);
   const r = await run(store, G);
   assert.deepEqual(r.rejected, []);
-  assert.equal(G.rows('Mục tiêu').length, 2);
-  assert.equal(n, 2);
+  assert.equal(G.rows('Việc ngày').length, n);
 });

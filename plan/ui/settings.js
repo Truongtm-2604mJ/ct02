@@ -95,7 +95,7 @@ export function open(app) {
       const f = e.target.files[0]; if (!f) return;
       try {
         const obj = parseBackup(await f.text()), s = summary(obj);
-        if (!(await confirmBox('Nhập file sao lưu (' + s.cycles + ' chu kỳ, ' + s.goals + ' mục tiêu, ' + s.tasksDay + ' việc ngày) sẽ thay TOÀN BỘ dữ liệu hiện tại. Tiếp tục?', 'Nhập', true))) { e.target.value = ''; return; }
+        if (!(await confirmBox('Nhập file sao lưu (' + s.cycles + ' chu kỳ, ' + s.goals + ' mục tiêu, ' + s.tasksDay + ' việc ngày) sẽ thay TOÀN BỘ dữ liệu hiện tại. Dòng nào khác với Sheet thì lần đồng bộ sau sẽ lấy theo Sheet. Tiếp tục?', 'Nhập', true))) { e.target.value = ''; return; }
         await store.importAll(obj); app.refresh(); toast('Đã nhập dữ liệu'); app.sheet.refresh();
       } catch (err) { toast(err.message); }
       e.target.value = '';

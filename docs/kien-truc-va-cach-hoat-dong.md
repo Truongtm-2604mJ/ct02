@@ -17,7 +17,7 @@ Toàn bộ app là HTML + JavaScript thuần (ES module), không có bước bui
 | Đường dẫn | Vai trò |
 | --- | --- |
 | `index.html` | Trang duy nhất của app: khung giao diện, thanh chuyển nhóm (Chi tiêu / Kế hoạch), toàn bộ giao diện Chi tiêu (viết thẳng trong file), phần lõi gửi khoản chi (`makeCore`), bộ định tuyến lệnh Chi tiêu sang bản lưu trong máy |
-| `sw.js` | Service worker: lưu sẵn file để mở khi mất mạng. Tên bộ đệm `quanly-v40`, phải tăng mỗi lần đổi file |
+| `sw.js` | Service worker: lưu sẵn file để mở khi mất mạng. Tên bộ đệm `quanly-v41`, phải tăng mỗi lần đổi file |
 | `manifest.webmanifest`, `icon-*.png` | Thông tin cài đặt PWA và biểu tượng |
 | `plan/` | Nhóm Kế hoạch 12 tuần (ES module) |
 | `plan/schema.js` | Hằng số: phiên bản app (`APP_VERSION`, `APP_BUILD`), danh sách bảng, mức ưu tiên, màu khối, cài đặt mặc định |
@@ -236,13 +236,13 @@ Mọi con số Chi tiêu trong app do `chi/engine.js` tính từ dữ liệu tro
 
 ## Bản web (PWA) và bản APK Android
 
-Cùng một bộ mã chạy ở hai nơi. Phiên bản hiện tại: **1.0, bản 39** (`APP_VERSION`, `APP_BUILD` trong `plan/schema.js`).
+Cùng một bộ mã chạy ở hai nơi. Phiên bản hiện tại: **1.0, bản 40** (`APP_VERSION`, `APP_BUILD` trong `plan/schema.js`).
 
 |  | Bản web (PWA) | Bản APK |
 | --- | --- | --- |
 | Nơi chạy | Trình duyệt, tại `https://truongtm-2604mj.github.io/ct02/` | Ứng dụng Android `com.truongtm.quanly`, tên "Quản lý" |
 | Cách cập nhật | Đẩy mã lên nhánh `main`; GitHub Pages phục vụ ngay | GitHub Actions dựng APK, đăng vào Releases thẻ `v1.0` (tên file `Quan-ly-v1.0.apk`); cài đè lên bản cũ |
-| Chạy khi mất mạng | Service worker `sw.js` lưu sẵn file (bộ đệm `quanly-v40`); mạng chậm quá 3 giây thì dùng bản đã lưu | File nằm sẵn trong APK; không dùng service worker |
+| Chạy khi mất mạng | Service worker `sw.js` lưu sẵn file (bộ đệm `quanly-v41`); mạng chậm quá 3 giây thì dùng bản đã lưu | File nằm sẵn trong APK; không dùng service worker |
 | Dữ liệu | IndexedDB của trang web trong trình duyệt | IndexedDB riêng của APK (WebView). **Không chung** với bản web; hai nơi chỉ gặp nhau qua Google Sheet |
 | Nhắc việc | Không có | Thông báo Android (Capacitor LocalNotifications) |
 | Xuất file sao lưu | Tải file bằng trình duyệt | Ghi file (Filesystem) rồi mở bảng chia sẻ (Share) |
@@ -307,14 +307,16 @@ Danh sách này viết để giao thẳng cho một công cụ lập trình khá
   - Sửa: xem Lịch sử phiên bản của Sheet Kế hoạch quanh 07/12 23:00 – 08/12 00:30; thêm vào script một trang ẩn ghi mỗi lần `snapshot` (giờ, số dòng mỗi trang trước và sau, phiên bản app) để lần sau truy được.
   - Kiểm tra: test đồng bộ với dòng cha bị từ chối và con còn trên Sheet, bảo đảm không dòng nào bị xóa hoặc xoá trắng.
 
-* [ ] **3b. Nút ↶ "Hoàn tác lần nhận từ Sheet" làm mất dữ liệu trên Sheet.** (Nguyên nhân đã xác định ngày 08/12/2026 cho việc 3.)
+* [x] **3b. Nút ↶ "Hoàn tác lần nhận từ Sheet" làm mất dữ liệu trên Sheet.** (Nguyên nhân đã xác định ngày 08/12/2026 cho việc 3.)
   - Vấn đề: `undoLastSync` nhập lại bản an toàn nhưng giữ nguyên mốc gộp. Lần đồng bộ sau thấy các dòng vừa nhận có trong mốc mà không có trong máy, coi là "máy đã xóa" và xóa chúng khỏi Sheet. Lúc 0:33 ngày 08/12, 4 nhiệm vụ 12 tuần và 4 nhiệm vụ tuần vừa nhận bị xóa khỏi Sheet theo đúng cách này. Nút chỉ có biểu tượng ↶ nên dễ bấm nhầm.
   - Sửa: khi hoàn tác, khôi phục cả mốc gộp của lần trước (lưu mốc cũ cùng bản an toàn), để các dòng đó được coi là "Sheet mới thêm" chứ không phải "máy đã xóa"; hoặc đánh dấu tạm các dòng đó để lần sau chỉ báo, không xóa. Nút phải có chữ "Hoàn tác" và hộp xác nhận nói rõ số dòng sẽ bị xóa trên Sheet. File: `plan/sync.js`, `plan/store.js` (`setSafety`, `importAll`), `plan/ui/settings.js`.
   - Kiểm tra: test đồng bộ nhận 3 dòng từ Sheet → hoàn tác → đồng bộ lại: 3 dòng vẫn còn trên Sheet.
-* [ ] **3c. Dòng đánh Xóa mà máy chưa từng có bị báo từ chối mãi.**
+  - Đã sửa: bản an toàn lưu kèm mốc, hoàn tác trả cả mốc; khôi phục và nhập file bỏ mốc (lần sau là lần đầu, Sheet thắng); lần đồng bộ bị chen ngang không ghi mốc (`store.gen()`). Test ở `tests/sync-safety.test.mjs`.
+* [x] **3c. Dòng đánh Xóa mà máy chưa từng có bị báo từ chối mãi.**
   - Vấn đề: bước 1 của `merge` (`plan/mirror.js`) bỏ qua dòng có Xóa nếu mã không có trong máy, bước 2 lại coi là dòng mới và kiểm tra hợp lệ, nên dòng sai bị từ chối hoài.
   - Sửa: trong bước 1, dòng có Xóa mà máy không có thì đặt `row.handled = 'deleted'` để dòng rơi khỏi Sheet.
   - Kiểm tra: test trong `ql_twoway.test.mjs`: dòng sai + Xóa → sau đồng bộ không còn trên Sheet, `rejected` rỗng.
+  - Đã sửa: bước 1 của `merge` đặt `row.handled = 'deleted'` cho dòng có Xóa mà máy không có. Test ở `tests/plan-sync.test.mjs` và `tests/chi-sync.test.mjs`.
 
 ### Ưu tiên vừa
 

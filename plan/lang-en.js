@@ -196,6 +196,7 @@ Object.assign(EN, {
 });
 FRAG.unshift(
   [/^Xóa (\d+) /, 'Delete $1 '], [/ Sẽ xóa luôn các mục cấp dưới \(tối đa /, ' This also deletes the items below (up to '], [/, trong đó (\d+) việc đã đánh giá\)/, ', of which $1 already rated)'],
+  [/sẽ thay TOÀN BỘ dữ liệu hiện tại\. Dòng nào khác với Sheet thì lần đồng bộ sau sẽ lấy theo Sheet\. Tiếp tục\?/, 'will replace ALL current data. Any row that differs from the Sheet will be taken from the Sheet at the next sync. Continue?'], [/^Nhập file sao lưu \(/, 'Import backup file ('],
   [/Không khôi phục được \(trừ khi có bản sao lưu\)\. Tiếp tục\?/, 'This cannot be undone (unless you have a backup). Continue?'],
   [/(\d+) nhiệm vụ 12 tuần/g, '$1 12-week tasks'], [/(\d+) nhiệm vụ tuần/g, '$1 weekly tasks'], [/(\d+) việc ngày/g, '$1 daily items'], [/(\d+) mục tiêu/g, '$1 goals'], [/(\d+) khối thời gian/g, '$1 time blocks'], [/^Đã xóa (\d+) mục\. Có mục không xóa được: /, 'Deleted $1 items. Some could not be deleted: ']
 );

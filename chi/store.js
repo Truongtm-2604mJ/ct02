@@ -21,7 +21,7 @@ export function createStore(adapter, opts = {}) {
   const nowIso = opts.now || (() => new Date().toISOString());
   const T = {}; STORES.forEach((s) => { T[s] = new Map(); });
   const listeners = new Set();
-  let pending = Promise.resolve(), lastError = null, seq = 0;
+  let pending = Promise.resolve(), lastError = null, seq = 0, gen = 0;
 
   function persist(store, rec) { pending = pending.then(() => adapter.put(store, rec)).catch((e) => { lastError = e; }); }
   function unpersist(store, id) { pending = pending.then(() => adapter.del(store, id)).catch((e) => { lastError = e; }); }
@@ -167,6 +167,7 @@ export function createStore(adapter, opts = {}) {
     async importAll(obj, opts) {
       if (!obj || obj.format !== FORMAT || !obj.tables) fail('bad_backup', 'File không phải bản sao lưu Chi tiêu của app Quản lý.');
       for (const s of STORES) if (obj.tables[s] != null && !Array.isArray(obj.tables[s])) fail('bad_backup', 'File sao lưu bị hỏng ở bảng ' + s + '.');
+      gen++;   // báo cho lần đồng bộ đang chạy biết dữ liệu đã bị thay
       await pending;
       // Bỏ bản an toàn và mốc cũ (không có mốc = lần đầu của máy, Sheet thắng); opts.base đặt lại đúng mốc đi kèm dữ liệu.
       await adapter.clear(); STORES.forEach((s) => T[s].clear());
@@ -176,6 +177,7 @@ export function createStore(adapter, opts = {}) {
       emit('import'); return S.counts();
     },
     seq: () => seq,
+    gen: () => gen,
     markSynced(at, seqAt) { const s = Object.assign(T.meta.get('sync') || { id: 'sync' }, { dirty: seqAt !== undefined && seqAt !== seq, lastPushAt: at || nowIso(), lastError: '' }); T.meta.set('sync', s); persist('meta', s); emit('sync'); },
     markSyncError(msg) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: true }, { lastError: String(msg || '') }); T.meta.set('sync', s); persist('meta', s); emit('sync'); },
     getBase() { const b = T.meta.get('base'); return b ? clone(b) : null; },

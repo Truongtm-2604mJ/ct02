@@ -28,7 +28,7 @@ export function createStore(adapter, opts = {}) {
     return clone(rec);
   }
   function del(store, id) { T[store].delete(id); unpersist(store, id); if (store !== 'meta') markDirty(); }
-  let seq = 0;
+  let seq = 0, gen = 0;
   function markDirty() {
     seq++;
     const s = T.meta.get('sync') || { id: 'sync', dirty: false };
@@ -372,6 +372,7 @@ export function createStore(adapter, opts = {}) {
   S.importAll = async function (obj, opts) {
     if (!obj || obj.format !== FORMAT || !obj.tables) fail('bad_backup', 'File không phải bản sao lưu của app Quản lý.');
     for (const s of STORES) if (obj.tables[s] != null && !Array.isArray(obj.tables[s])) fail('bad_backup', 'File sao lưu bị hỏng ở bảng ' + s + '.');
+    gen++;   // báo cho lần đồng bộ đang chạy biết dữ liệu đã bị thay
     await pending;
     // Nhập/hoàn tác/khôi phục bỏ bản an toàn và mốc cũ (mốc cũ làm lần đồng bộ sau tưởng máy đã xóa dòng và xóa luôn trên Sheet).
     // Không có mốc = lần đầu của máy, Sheet thắng. opts.base: đặt lại đúng mốc đi kèm dữ liệu được đưa về.
@@ -385,6 +386,7 @@ export function createStore(adapter, opts = {}) {
     emit('import'); return S.counts();
   };
   S.seq = () => seq;
+  S.gen = () => gen;
   S.markSynced = function (at, seqAt) { const s = Object.assign(T.meta.get('sync') || { id: 'sync' }, { dirty: seqAt !== undefined && seqAt !== seq, lastPushAt: at || nowIso(), lastError: '' }); T.meta.set('sync', s); persist('meta', s); emit('sync'); };
   S.markSyncError = function (msg) { const s = Object.assign(T.meta.get('sync') || { id: 'sync', dirty: true }, { lastError: String(msg || '') }); T.meta.set('sync', s); persist('meta', s); emit('sync'); };
   /** Mốc đồng bộ hai chiều (các dòng đã gửi lần gần nhất) và bản sao an toàn trước lần gộp gần nhất. Không đánh dấu thay đổi. */

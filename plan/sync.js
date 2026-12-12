@@ -162,7 +162,7 @@ export function makeSyncNow(cfg) {
   const sleep = sleepFn || ((ms) => new Promise((r) => setTimeout(r, ms)));
   let busy = 0;
   try {
-    const safety = JSON.stringify(store.exportAll()), base0 = store.getBase();
+    const safety = JSON.stringify(store.exportAll()), base0 = store.getBase(), gen0 = store.gen();
     const st0 = store.syncState(), startDirty = !!st0.dirty;
     let changed = 0, report = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -182,6 +182,8 @@ export function makeSyncNow(cfg) {
       changed += res.report.changedPhone; report = res.report;
       const seqAt = store.seq();
       const rp = res.report;
+      // Trong lúc chờ, người dùng hoàn tác/nhập/khôi phục: dữ liệu đã bị thay, không ghi mốc của dữ liệu cũ (máy vẫn đánh dấu chưa đồng bộ).
+      if (store.gen() !== gen0) { report.superseded = true; return report; }
       // Không có gì đổi ở cả hai bên và trang xem vẫn là của hôm nay: khỏi gửi lại, chỉ xác nhận đã khớp.
       if (!startDirty && attempt === 0 && changed === 0 && rp.fromSheet + rp.created + rp.deleted + rp.overwrittenPhone + rp.overwrittenSheet === 0 && rp.rejected.length === 0
         && st0.lastFull === todayYmd + '|' + LAYOUT && sameTables(pulled.tables, res.tables)) {
@@ -210,6 +212,7 @@ export function makeSyncNow(cfg) {
         if (e.code === 'busy' && busy < 3) { busy++; await sleep(7000); attempt--; continue; }   // Sheet đang bận với lần đồng bộ trước: đợi rồi thử lại
         throw e;
       }
+      if (store.gen() !== gen0) { report.superseded = true; return report; }
       if (changed > 0) store.setSafety(safety, base0);
       store.setBase(res.base);
       store.markSynced(now, seqAt);
