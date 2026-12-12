@@ -74,7 +74,10 @@ test('thêm dòng trên Sheet (Mã trống) → máy nhận, Sheet được đi�
 
 test('Sheet chưa có múi giờ → script tự đặt', async () => {
   const { G, store } = await setup({ script: 'Chi', tz: '' });
+  const tzNow = () => G.ctx.SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  assert.equal(tzNow(), '');
   await assert.doesNotReject(run(store, G));
+  assert.equal(tzNow(), 'Asia/Bangkok');
   assert.equal(G.rows(J).length, 3);
 });
 
