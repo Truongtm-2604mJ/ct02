@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 524" width="760" height="524" font-family="Noto Sans, DejaVu Sans, Arial, sans-serif">
+<rect width="760" height="524" fill="#ffffff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a9096"/></marker></defs>
+<text x="24" y="28" font-size="15" font-weight="600" fill="#1f2328" text-anchor="start">Mỗi nhóm lưu trong máy và đồng bộ với Google Sheet riêng</text>
+<rect x="24" y="44" width="416" height="82" rx="8" fill="#f3f4f6" stroke="#8a9096" stroke-width="1"/>
+<text x="40" y="64" font-size="11.5" font-weight="600" fill="#5b6168" text-anchor="start">GitHub · repo Truongtm-2604mJ/ct02</text>
+<rect x="40" y="76" width="184" height="40" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="132" y="100" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">Pages: bản web</text>
+<rect x="240" y="76" width="184" height="40" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="332" y="100" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">Actions → Releases: APK</text>
+<text x="476" y="72" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">Điện thoại giữ bản gốc.</text>
+<text x="476" y="90" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">Sheet là bản để xem và sửa trên máy tính;</text>
+<text x="476" y="108" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">hai bên gộp lại mỗi lần đồng bộ.</text>
+<rect x="24" y="150" width="416" height="350" rx="8" fill="#f3f4f6" stroke="#8a9096" stroke-width="1"/>
+<text x="40" y="172" font-size="11.5" font-weight="600" fill="#5b6168" text-anchor="start">Điện thoại · app Quản lý</text>
+<rect x="500" y="150" width="236" height="350" rx="8" fill="#f3f4f6" stroke="#8a9096" stroke-width="1"/>
+<text x="516" y="172" font-size="11.5" font-weight="600" fill="#5b6168" text-anchor="start">Google · tài khoản của bạn</text>
+<path d="M132 116V150" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M332 116V150" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M132 244V268" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M132 324V348" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M132 404V428" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M332 244V268" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M332 324V348" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M332 404V428" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M424 456H470V216H516" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M470 376H516" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)"/>
+<path d="M618 244V268" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)" marker-start="url(#a)"/>
+<path d="M618 404V428" fill="none" stroke="#8a9096" stroke-width="1.25" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="140" y="144" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">mở bằng trình duyệt</text>
+<text x="340" y="144" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">cài APK</text>
+<rect x="40" y="188" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="56" y="212" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Giao diện Kế hoạch</text>
+<text x="56" y="228" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">plan/ui/*.js</text>
+<rect x="240" y="188" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="256" y="212" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Giao diện Chi tiêu</text>
+<text x="256" y="228" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">index.html</text>
+<rect x="40" y="268" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="56" y="292" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Kho Kế hoạch</text>
+<text x="56" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">plan/store.js, score.js</text>
+<rect x="240" y="268" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="256" y="292" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Engine + kho Chi tiêu</text>
+<text x="256" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">chi/engine.js, store.js</text>
+<rect x="40" y="348" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="56" y="372" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">IndexedDB</text>
+<text x="56" y="388" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">quanly-ke-hoach</text>
+<rect x="240" y="348" width="184" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="256" y="372" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">IndexedDB</text>
+<text x="256" y="388" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">quanly-chi-tieu</text>
+<rect x="516" y="188" width="204" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="532" y="212" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Plan.gs</text>
+<text x="532" y="228" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">Apps Script, khóa APP_KEY</text>
+<rect x="516" y="268" width="204" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="532" y="292" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Sheet Kế hoạch 12 tuần</text>
+<text x="532" y="308" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">11 trang sửa, 4 trang xem</text>
+<rect x="516" y="348" width="204" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="532" y="372" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Chi.gs</text>
+<text x="532" y="388" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">Apps Script, khóa APP_KEY</text>
+<rect x="516" y="428" width="204" height="56" rx="8" fill="#ffffff" fill-opacity="1" stroke="#8a9096" stroke-width="1.25"/>
+<text x="532" y="452" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Sheet Chi tiêu (mới)</text>
+<text x="532" y="468" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">5 trang sửa, Kỳ, công thức</text>
+<rect x="40" y="428" width="384" height="56" rx="8" fill="#2b6cb0" fill-opacity="0.12" stroke="#2b6cb0" stroke-width="2"/>
+<text x="56" y="452" font-size="13" font-weight="600" fill="#1f2328" text-anchor="start">Đồng bộ hai chiều (dùng chung)</text>
+<text x="56" y="468" font-size="11.5" font-weight="400" fill="#5b6168" text-anchor="start">plan/sync.js makeSyncNow + plan/mirror.js merge</text>
+</svg>

@@ -38,7 +38,7 @@ jobs:
       - name: Chuẩn bị thư mục dựng
         run: |
           mkdir -p build/www
-          rsync -a --exclude='.git' --exclude='.github' --exclude='android-tools' --exclude='build' ./ build/www/
+          rsync -a --exclude='.git' --exclude='.github' --exclude='android-tools' --exclude='build' --exclude='tests' --exclude='tests-cu' --exclude='docs' --exclude='package.json' --exclude='CLAUDE.md' --exclude='node_modules' ./ build/www/
           cp android-tools/package.json android-tools/capacitor.config.json build/
           ls build/www | head -30
 
